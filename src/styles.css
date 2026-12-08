@@ -81,3 +81,6 @@
 .gallery-disclosure{margin-top:13px!important;color:#8a876f!important;font-size:9px!important;line-height:1.8!important;max-width:560px!important}
 .privacy-details .under-link{display:inline-flex;align-items:center;gap:10px;margin:3px 0 7px;color:#586a55;text-decoration:none;font-size:8px;letter-spacing:.13em}
 @media(max-width:700px){.gallery-disclosure{font-size:8px!important}}
+
+.villa-3d-loading-shell{min-height:650px;display:grid;place-items:center;text-align:center;padding:28px;background:linear-gradient(135deg,#d9ded2,#e9e7de);color:#4c5f4d;font-size:10px;letter-spacing:.14em;line-height:1.9;text-transform:uppercase}
+@media(max-width:700px){.villa-3d-loading-shell{min-height:470px;padding:24px;font-size:8px}}
