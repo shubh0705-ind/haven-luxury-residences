@@ -37,7 +37,14 @@ Set the following Vercel build-time variables only after receiving them from the
 - `VITE_PRIVACY_CONTROLLER`, `VITE_PRIVACY_CONTACT_EMAIL`, `VITE_PRIVACY_POLICY_URL`, `VITE_DATA_RETENTION_PERIOD`
 - `VITE_PRIVACY_NOTICE_APPROVED=true` only after the complete privacy notice has been approved for publication
 
-Also set server-only `PRIVACY_NOTICE_APPROVED=true` only after the same privacy review. The frontend calls `/api/health` and keeps the submit action disabled while the server reports the enquiry service is not ready. The API independently checks readiness and fails closed.
+Also set these **server-only** variables, matching the approved public policy details:
+- `PRIVACY_NOTICE_APPROVED=true`
+- `PRIVACY_POLICY_URL` — the complete approved HTTPS privacy notice URL
+- `PRIVACY_CONTROLLER` — the correct legal/operating entity
+- `PRIVACY_CONTACT_EMAIL` — monitored privacy contact email
+- `DATA_RETENTION_PERIOD` — the operator-approved retention rule
+
+The API requires all of these privacy fields, Supabase and Resend to be configured before reporting readiness. The frontend calls `/api/health` and keeps the submit action disabled while the service is not ready. The API independently checks readiness and fails closed.
 
 **Important:** `VITE_*` values are public build-time values. Never put secrets, API keys, passwords or service-role credentials in them. Changing these values requires a new Vercel deployment. The privacy summary in the UI is not a complete privacy policy.
 
