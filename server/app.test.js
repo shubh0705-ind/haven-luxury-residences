@@ -87,10 +87,14 @@ const productionEnv = {
   RESEND_API_KEY: 'test-resend-key',
   ENQUIRY_TO_EMAIL: 'owner@example.com',
   ENQUIRY_FROM_EMAIL: 'HAVEN <enquiries@example.com>',
-  PRIVACY_NOTICE_APPROVED: 'true'
+  PRIVACY_NOTICE_APPROVED: 'true',
+  PRIVACY_POLICY_URL: 'https://example.com/privacy',
+  PRIVACY_CONTROLLER: 'Example Property Operator',
+  PRIVACY_CONTACT_EMAIL: 'privacy@example.com',
+  DATA_RETENTION_PERIOD: '12 months after last contact'
 }
 
-test('Vercel production readiness fails closed when storage, email or privacy approval is missing', async () => {
+test('Vercel production readiness fails closed when storage, email or approved privacy details are missing', async () => {
   await withConfiguredVercelServer(async base => {
     const health = await fetch(base + '/api/health')
     assert.equal(health.status, 503)
@@ -182,4 +186,23 @@ test('Vercel returns a storage error rather than claiming a failed database writ
     assert.equal(response.status, 502)
     assert.match((await response.json()).message, /secure database/)
   }, productionEnv, fakeFetch)
+})
+
+
+test('Vercel readiness rejects an approval flag without a complete privacy policy configuration', async () => {
+  const incompleteEnv = {
+    ...productionEnv,
+    PRIVACY_POLICY_URL: '',
+    PRIVACY_CONTACT_EMAIL: ''
+  }
+  await withConfiguredVercelServer(async base => {
+    const response = await fetch(base + '/api/health')
+    assert.equal(response.status, 503)
+    const payload = await response.json()
+    assert.equal(payload.readiness.persistentStorage, true)
+    assert.equal(payload.readiness.emailNotifications, true)
+    assert.equal(payload.readiness.privacyNoticeApproved, false)
+  }, incompleteEnv, async () => {
+    throw new Error('External services must not be called for an incomplete privacy configuration.')
+  })
 })
