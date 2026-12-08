@@ -313,7 +313,7 @@ function App() {
         <Reveal><h2>Explore the form.<br/><em>Find your perspective.</em></h2></Reveal>
         <Reveal delay={.12}><p>Rotate the conceptual villa, zoom into the massing and switch the lighting mood. This procedural 3D study is an interactive design visualisation, not a measured survey or verified as-built model.</p></Reveal>
       </div>
-      <VillaExperience/>
+      <DeferredVillaExperience/>
       <p className="villa-3d-disclosure">CONCEPT MODEL · FINAL DIMENSIONS, MATERIALS AND LAYOUT REQUIRE OWNER / ARCHITECT APPROVAL</p>
     </section>
 
