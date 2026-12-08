@@ -49,8 +49,7 @@ export const siteConfig = {
     controller: clean(env.VITE_PRIVACY_CONTROLLER),
     contactEmail: safeEmail(env.VITE_PRIVACY_CONTACT_EMAIL),
     retention: clean(env.VITE_DATA_RETENTION_PERIOD),
-    policyUrl: safeExternalUrl(env.VITE_PRIVACY_POLICY_URL),
-    approved: env.VITE_PRIVACY_NOTICE_APPROVED === 'true'
+    policyUrl: safeExternalUrl(env.VITE_PRIVACY_POLICY_URL)
   },
   specifications: [
     { label: 'BEDROOMS', value: clean(env.VITE_PROPERTY_BEDROOMS) },
