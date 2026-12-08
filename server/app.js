@@ -114,7 +114,7 @@ export function createApp({
   )
   const hasApprovedPrivacyNotice = Boolean(
     privacyNoticeApproved && validPrivacyPolicyUrl && privacyController &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(privacyContactEmail) && dataRetentionPeriod
+    isValidEmail(privacyContactEmail) && dataRetentionPeriod
   )
   const isProductionEnquiryReady = () => !runtime || (
     hasPersistentDatabase && hasEmailNotifications && hasApprovedPrivacyNotice
