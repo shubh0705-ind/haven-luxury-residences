@@ -8,11 +8,11 @@ import {
 
 const A = '/images/'
 const scenes = [
-  { id: 'exterior', label: 'Exterior', category: 'THE RESIDENCE', image: \`\${A}villa-exterior.webp\`, description: 'A sculptural composition of glass, natural stone and warm timber, set within a private tropical landscape.' },
-  { id: 'living', label: 'Living room', category: 'INTERIORS', image: \`\${A}living-room.webp\`, description: 'Open-plan living framed by full-height glazing, tactile finishes and a calm, layered material palette.' },
-  { id: 'kitchen', label: 'Kitchen & dining', category: 'INTERIORS', image: \`\${A}kitchen.webp\`, description: 'A considered gathering space with natural textures, warm light and effortless connection to the garden.' },
-  { id: 'bedroom', label: 'Master suite', category: 'PRIVATE SPACES', image: \`\${A}bedroom.webp\`, description: 'A quiet retreat shaped around soft materials, warm timber and a sense of stillness.' },
-  { id: 'garden', label: 'Pool & garden', category: 'OUTDOOR LIVING', image: \`\${A}pool-garden.webp\`, description: 'A resort-like landscape where the pool, planting and outdoor lounge become part of everyday life.' }
+  { id: 'exterior', label: 'Exterior', category: 'THE RESIDENCE', image: `${A}villa-exterior.webp`, description: 'A sculptural composition of glass, natural stone and warm timber, set within a private tropical landscape.' },
+  { id: 'living', label: 'Living room', category: 'INTERIORS', image: `${A}living-room.webp`, description: 'Open-plan living framed by full-height glazing, tactile finishes and a calm, layered material palette.' },
+  { id: 'kitchen', label: 'Kitchen & dining', category: 'INTERIORS', image: `${A}kitchen.webp`, description: 'A considered gathering space with natural textures, warm light and effortless connection to the garden.' },
+  { id: 'bedroom', label: 'Master suite', category: 'PRIVATE SPACES', image: `${A}bedroom.webp`, description: 'A quiet retreat shaped around soft materials, warm timber and a sense of stillness.' },
+  { id: 'garden', label: 'Pool & garden', category: 'OUTDOOR LIVING', image: `${A}pool-garden.webp`, description: 'A resort-like landscape where the pool, planting and outdoor lounge become part of everyday life.' }
 ]
 
 function Reveal({ children, className = '', delay = 0 }) {
@@ -38,7 +38,7 @@ function Header({ onEnquire }) {
   const links = [['The villa', '#villa'], ['Interiors', '#interiors'], ['Experiences', '#experiences'], ['Gallery', '#gallery'], ['Location', '#location']]
   return <header className="header">
     <Brand/>
-    <nav className={\`nav \${menu ? 'nav-open' : ''}\`}>
+    <nav className={`nav ${menu ? 'nav-open' : ''}`}>
       {links.map(([label, href]) => <a key={href} href={href} onClick={() => setMenu(false)}>{label}</a>)}
       <button className="nav-mobile-enquire" onClick={() => {setMenu(false); onEnquire()}}>Enquire <ArrowUpRight size={15}/></button>
     </nav>
@@ -48,7 +48,7 @@ function Header({ onEnquire }) {
 }
 
 function PhotoFrame({ src, alt, className = '', onClick, priority = false }) {
-  return <div className={\`photo-frame \${className}\`} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined}>
+  return <div className={`photo-frame ${className}`} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined}>
     <img src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'}/>
     <span className="photo-grain"/>
   </div>
@@ -132,7 +132,7 @@ function App() {
         x: pointer.x * -13, y: pointer.y * -9, scale: 1.045,
         rotateY: pointer.x * -1.2, rotateX: pointer.y * .8
       }} transition={{type:'spring', stiffness:45, damping:20}}>
-        <img className="hero-image" src={\`\${A}villa-exterior.webp\`} alt="HAVEN contemporary villa with pool, tropical garden and covered parking" fetchPriority="high"/>
+        <img className="hero-image" src={`${A}villa-exterior.webp`} alt="HAVEN contemporary villa with pool, tropical garden and covered parking" fetchPriority="high"/>
       </motion.div>
       <div className="hero-vignette"/>
       <div className="hero-topline"><span>EXCLUSIVE PRIVATE RESIDENCE</span><span>15°29' N &nbsp; 73°49' E</span></div>
@@ -173,7 +173,7 @@ function App() {
     </section>
 
     <section className="residence-image-section">
-      <PhotoFrame src={\`\${A}villa-exterior.webp\`} alt="Golden hour view of the HAVEN villa" className="wide-photo"/>
+      <PhotoFrame src={`${A}villa-exterior.webp`} alt="Golden hour view of the HAVEN villa" className="wide-photo"/>
       <div className="wide-caption"><span>THE EXTERIOR</span><span>01 / 05</span></div>
     </section>
 
@@ -185,7 +185,7 @@ function App() {
       </div>
       <div className="interior-feature">
         <Reveal className="interior-image-wrap">
-          <PhotoFrame src={\`\${A}living-room.webp\`} alt="Open-plan villa living room with warm timber, garden glazing and fireplace" className="interior-photo" onClick={()=>openScene(scenes[1])}/>
+          <PhotoFrame src={`${A}living-room.webp`} alt="Open-plan villa living room with warm timber, garden glazing and fireplace" className="interior-photo" onClick={()=>openScene(scenes[1])}/>
           <button className="image-open" onClick={()=>openScene(scenes[1])}><Expand size={15}/> EXPLORE SPACE</button>
         </Reveal>
         <Reveal className="interior-note" delay={.1}>
@@ -205,7 +205,7 @@ function App() {
     </section>
 
     <section className="experience" id="experiences">
-      <PhotoFrame src={\`\${A}pool-garden.webp\`} alt="Tropical pool and garden at the villa" className="experience-photo"/>
+      <PhotoFrame src={`${A}pool-garden.webp`} alt="Tropical pool and garden at the villa" className="experience-photo"/>
       <div className="experience-overlay"/>
       <div className="experience-copy">
         <Reveal><span className="eyebrow light">03 — OUTDOOR LIVING</span><h2>Stay close<br/>to <em>the outdoors.</em></h2><p>From slow mornings by the pool to long evenings beneath the palms, the landscape is an extension of the home — never an afterthought.</p><div className="experience-actions"><button className="btn-light" onClick={()=>openScene(scenes[4])}>EXPLORE THE GARDEN <ArrowUpRight size={15}/></button><button className="experience-film-link" onClick={()=>setTourVideo('film')}><Play size={13}/> PLAY THE PROPERTY FILM</button></div></Reveal>
@@ -234,7 +234,7 @@ function App() {
     </section>
 
     <section className="contact" id="contact">
-      <div className="contact-image"><img src={\`\${A}villa-exterior.webp\`} alt="HAVEN villa exterior at dusk" loading="lazy"/></div>
+      <div className="contact-image"><img src={`${A}villa-exterior.webp`} alt="HAVEN villa exterior at dusk" loading="lazy"/></div>
       <div className="contact-shade"/>
       <div className="contact-inner">
         <Reveal><span className="eyebrow light">A PRIVATE VIEWING</span><h2>Some places<br/>are felt <em>instantly.</em></h2><p>Begin a conversation with our residence team and discover the HAVEN experience.</p><button className="btn-light" onClick={jumpToEnquiry}>REQUEST A PRIVATE VIEWING <ArrowUpRight size={15}/></button></Reveal>
