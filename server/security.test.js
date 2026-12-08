@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, stat } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
 import os from 'node:os'
 import path from 'node:path'
 import http from 'node:http'
@@ -78,4 +79,23 @@ test('API rejects compressed JSON without crashing the process', async () => {
     const health = await fetch(base + '/api/health')
     assert.equal(health.status, 200)
   })
+})
+
+test('refuses to store enquiry records inside the public dist directory', async () => {
+  const unsafeDirectory = path.join(process.cwd(), 'dist', 'haven-private-test-' + randomUUID())
+  const server = createApp({ dataDirectory: unsafeDirectory, serveStatic: true }).listen(0, '127.0.0.1')
+  await new Promise(resolve => server.once('listening', resolve))
+  const address = server.address()
+  try {
+    const response = await fetch('http://127.0.0.1:' + address.port + '/api/inquiries', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Test Visitor', email: 'visitor@example.com' })
+    })
+    assert.equal(response.status, 500)
+    await assert.rejects(stat(unsafeDirectory))
+  } finally {
+    await new Promise(resolve => server.close(resolve))
+    await rm(unsafeDirectory, { recursive: true, force: true })
+  }
 })
