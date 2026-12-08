@@ -87,7 +87,7 @@ export function createApp({
   const hasEmailNotifications = Boolean(resendApiKey && enquiryToEmail && enquiryFromEmail)
   const hasApprovedPrivacyNotice = Boolean(
     privacyNoticeApproved && validPrivacyPolicyUrl && privacyController &&
-    /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(privacyContactEmail) && dataRetentionPeriod
+    /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(privacyContactEmail) && dataRetentionPeriod
   )
   const isProductionEnquiryReady = () => !runtime || (
     hasPersistentDatabase && hasEmailNotifications && hasApprovedPrivacyNotice
