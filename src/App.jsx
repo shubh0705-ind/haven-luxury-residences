@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BedDouble, Check, Expand,
@@ -6,6 +6,40 @@ import {
 } from 'lucide-react'
 import VillaExperience from './components/VillaExperience'
 import { siteConfig, whatsappUrl } from './config/site'
+
+const VillaExperience = lazy(() => import('./components/VillaExperience'))
+
+function DeferredVillaExperience() {
+  const hostRef = useRef(null)
+  const [shouldLoad, setShouldLoad] = useState(false)
+
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return undefined
+    if (!('IntersectionObserver' in window)) {
+      setShouldLoad(true)
+      return undefined
+    }
+
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setShouldLoad(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: '320px 0px' })
+
+    observer.observe(host)
+    return () => observer.disconnect()
+  }, [])
+
+  return <div ref={hostRef}>
+    {shouldLoad
+      ? <Suspense fallback={<div className="villa-3d-loading-shell" role="status">Loading interactive 3D experience…</div>}>
+          <DeferredVillaExperience/>
+        </Suspense>
+      : <div className="villa-3d-loading-shell">The interactive 3D experience will load as you reach this section.</div>}
+  </div>
+}
 
 const A = '/images/'
 const specIcons = { BEDROOMS: BedDouble, 'PRIVATE POOL': Waves, 'BUILT-UP AREA': Ruler, LEVELS: Home }
