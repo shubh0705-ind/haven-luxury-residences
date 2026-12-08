@@ -52,7 +52,7 @@ All current architectural imagery and video are AI-generated concept artwork, no
 - Same-origin checks for browser write requests.
 - Helmet security headers and restrictive Content Security Policy.
 - Self-hosted local fallback writes to `DATA_DIR/inquiries.jsonl` with directory mode `0700` and file mode `0600` on supported POSIX systems.
-- Vercel production submissions require Supabase persistent storage, Resend email notification settings and server-side privacy approval. Vercel Functions do not use ephemeral local files as the lead database.
+- Vercel production submissions require Supabase persistent storage, Resend email notification settings and a complete server-side privacy approval configuration (approved HTTPS policy URL, data controller, privacy contact and retention rule). Vercel Functions do not use ephemeral local files as the lead database.
 
 Run the SQL migration at `supabase/migrations/001_create_haven_inquiries.sql` in the project's Supabase instance. Configure all server-side credentials as Vercel environment variables; do not expose the Supabase service-role key or Resend API key in the browser. Exact steps and required values are in [VERCEL_DEPLOYMENT.md](./VERCEL_DEPLOYMENT.md).
 
