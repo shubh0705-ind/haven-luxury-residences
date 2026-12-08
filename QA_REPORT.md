@@ -1,75 +1,57 @@
-# HAVEN QA Report
+# HAVEN QA and Security Hardening Report
 
-**Test date:** 2026-12-08  
+**Audit date:** 2026-12-08  
 **Repository:** `shubh0705-ind/haven-luxury-residences`  
-**Branch:** `main`  
-**Current QA status:** Automated checks pass on the current `main` branch. Manual cross-browser/device testing remains.
+**Branch:** `security-hardening`
 
-## Fixed from the first audit
+## Security issues addressed
 
-### Media assets restored
-All locally referenced media assets are now tracked in the repository:
-- `public/images/villa-exterior.webp`
-- `public/images/living-room.webp`
-- `public/images/kitchen.webp`
-- `public/images/bedroom.webp`
-- `public/images/pool-garden.webp`
-- `public/videos/haven-360-orbit-wide.mp4`
-- `public/videos/haven-property-film.mp4`
+- Vite is pinned to patched release 6.4.6. Development and preview servers bind to loopback by default; never expose a Vite development server publicly.
+- body-parser is pinned and overridden to 1.20.9. The enquiry API also disables compressed request-body inflation because this endpoint does not need compressed JSON.
+- Helmet Content Security Policy is enabled with a restrictive same-origin policy and explicit allowances for the Google Fonts stylesheet/font hosts used by the page.
+- API responses are marked `Cache-Control: no-store`.
+- Browser write requests are checked against the request host and Fetch Metadata to reject cross-site browser writes.
+- Enquiry types are allowlisted server-side.
+- Enquiry data is stored in a directory with POSIX mode `0700` and a file with mode `0600`; symlink-following is disabled when opening the record file on platforms that support `O_NOFOLLOW`.
+- The configured enquiry directory is rejected if it resolves inside the public `dist` directory.
+- Reverse-proxy trust is disabled by default and can only be enabled with an explicit integer `TRUST_PROXY_HOPS` from 1 to 5.
+- Development and production listen ports are validated.
+- A committed npm lockfile is used by CI through `npm ci`.
+- CI runs `npm audit --audit-level=high`, regression tests and a production build.
+- Dependabot is configured for weekly npm and GitHub Actions dependency updates.
 
-### Enquiry form now submits to a backend
-The previous client-only success state has been replaced by a real `POST /api/inquiries` request. The API:
-- validates and normalizes names and email addresses server-side
-- limits field lengths and JSON payload size
-- rate-limits enquiry submissions
-- includes a hidden honeypot field for simple bot filtering
-- writes accepted submissions to `DATA_DIR/inquiries.jsonl`
-- returns an enquiry reference ID only after the record is saved
+## Latest automated verification
 
-The API does not send email or connect to a CRM. Production hosting must provide a persistent private data volume through `DATA_DIR`, access controls, backups and a client-approved privacy/retention policy.
+[Security hardening workflow run #48110656099](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48110656099)
 
-### Accessibility updates
-- Clickable photo frames now use semantic buttons rather than a clickable `div`
-- gallery images have descriptive alternative text
-- gallery and enquiry dialogs expose dialog semantics
-- Escape closes active dialogs
-- keyboard focus indicators are visible
-- form errors use an alert region and successful submission uses a live status region
+- Dependency installation from lockfile: PASS
+- npm audit: **0 vulnerabilities reported**
+- Automated tests: **14 passed, 0 failed**
+- Production Vite build: PASS
 
-## Automated test results — PASS
+## Security regression tests
 
-Latest GitHub Actions run: [Run #48107034050](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48107034050)
+The test suite checks:
+- Content Security Policy, HSTS, frame protection, Permissions Policy, MIME-sniffing protection, referrer policy and no-store API responses
+- rejection of cross-origin browser POST requests
+- rejection of compressed JSON bodies without process termination
+- enforcement of the 8-request/15-minute enquiry rate limit
+- private enquiry directory/file permissions
+- refusal to place enquiry records inside public `dist`
+- invalid enquiry type rejection
+- prior validation, honeypot, API persistence and media integrity behavior
 
-- Dependency installation: PASS
-- Automated tests: **8 passed, 0 failed**
-- Production build: PASS (Vite production bundle generated)
-- Media integrity: PASS (all 5 WebP images and both MP4 files exist and pass file-signature checks)
+## Remaining production controls that require the hosting owner
 
-The GitHub Actions workflow now runs:
-1. `npm install --no-audit --no-fund`
-2. `npm test` — validation and API integration tests
-3. `npm run build` — Vite production build
+A green unit/integration suite and npm audit do not prove that a public deployment is completely secure. Verify these on the actual deployment:
+1. HTTPS certificate is valid and HTTP redirects to HTTPS; HSTS is present on HTTPS responses.
+2. Only the intended public HTTPS ingress is exposed; the Node app and API development ports are private behind the reverse proxy.
+3. `DATA_DIR` is a dedicated persistent private volume outside `dist`; backups, access restrictions and retention/deletion are configured.
+4. `TRUST_PROXY_HOPS` matches the real trusted proxy topology; do not enable unrestricted proxy trust.
+5. Hosting secrets and environment variables are private and scoped; no real customer data is committed to Git.
+6. The client approves the privacy notice, data controller, enquiry access process and retention period.
+7. Run external scanning and browser checks against the live hostname, including CSP compatibility and exposed services.
 
-The tests cover:
-- valid enquiry normalization
-- invalid name/email rejection
-- maximum field lengths
-- honeypot detection
-- API health endpoint
-- accepted enquiry persistence
-- invalid enquiry rejection without persistence
-- all 7 required media files exist and have valid WebP/MP4 file signatures
-
-## Remaining manual release checks
-
-Automated build/API tests do not substitute for browser-based E2E testing. Before client launch:
-- run desktop and mobile browser checks on Chrome and Safari
-- verify the images and MP4s load and play on target devices
-- test keyboard-only gallery and dialog operation
-- configure a persistent `DATA_DIR` on the production host
-- agree how the client receives and manages stored enquiries
-- verify all property facts and concept-art disclosures
-
-## Important accuracy note
+## Accuracy note
 
 The villa visuals are AI-generated architectural concept artwork, not verified photos of a completed property. The orbit and property film are image-based visualizations, not a true 3D reconstruction or navigable 360-degree capture.
