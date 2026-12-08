@@ -209,7 +209,7 @@ function App() {
     </section>
 
     <section className="villa-3d-section section-shell" id="3d-tour">
-      <Reveal className="section-label"><span>01</span> INTERACTIVE ARCHITECTURAL STUDY</Reveal>
+      <Reveal className="section-label"><span>00</span> INTERACTIVE ARCHITECTURAL STUDY</Reveal>
       <div className="villa-3d-heading">
         <Reveal><h2>Explore the form.<br/><em>Find your perspective.</em></h2></Reveal>
         <Reveal delay={.12}><p>Rotate the conceptual villa, zoom into the massing and switch the lighting mood. This procedural 3D study is an interactive design visualisation, not a measured survey or verified as-built model.</p></Reveal>
