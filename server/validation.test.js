@@ -35,6 +35,16 @@ test('rejects fields beyond the configured limits', () => {
   assert.ok(result.errors.message)
 })
 
+test('rejects enquiry types that are not in the published options', () => {
+  const result = validateInquiry({
+    name: 'Test Visitor',
+    email: 'visitor@example.com',
+    interest: 'Administrative override'
+  })
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.interest)
+})
+
 test('detects the hidden spam honeypot', () => {
   const result = validateInquiry({
     name: 'Automated visitor',
