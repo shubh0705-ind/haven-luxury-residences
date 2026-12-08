@@ -14,6 +14,9 @@ const isInsideDirectory = (parent, candidate) => {
 
 async function getPrivateDataDirectory(dataDirectory, distDirectory, serveStatic) {
   const absoluteDirectory = path.resolve(dataDirectory)
+  if (serveStatic && isInsideDirectory(path.resolve(distDirectory), absoluteDirectory)) {
+    throw new Error('DATA_DIR must be outside the public dist directory.')
+  }
   await fs.mkdir(absoluteDirectory, { recursive: true, mode: 0o700 })
   const realDirectory = await fs.realpath(absoluteDirectory)
 
@@ -88,7 +91,8 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com']
       }
     },
-    referrerPolicy: { policy: 'strict-origin-when-cross-origin' }
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    frameguard: { action: 'deny' }
   }))
 
   // The site and API are same-origin. Reject cross-site browser writes and
