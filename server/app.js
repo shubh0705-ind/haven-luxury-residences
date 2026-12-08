@@ -233,8 +233,8 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
         return res.status(201).json({ message: 'Thank you. Your enquiry has been received.', notificationSent: false })
       }
 
-      if (isVercelRuntime && !privacyNoticeApproved) {
-        return res.status(503).json({ message: 'Enquiries are temporarily disabled while the approved privacy notice is being configured.' })
+      if (isVercelRuntime && !isProductionEnquiryReady()) {
+        return res.status(503).json({ message: 'Enquiries are temporarily disabled until persistent storage, email notifications and the approved privacy notice are configured.' })
       }
 
       const record = {
