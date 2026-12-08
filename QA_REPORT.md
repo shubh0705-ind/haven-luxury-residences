@@ -3,7 +3,7 @@
 **Test date:** 2026-12-08  
 **Repository:** `shubh0705-ind/haven-luxury-residences`  
 **Branch:** `main`  
-**Current QA status:** Initial release blockers addressed; automated verification running on the latest commit.
+**Current QA status:** Automated checks pass on the current `main` branch. Manual cross-browser/device testing remains.
 
 ## Fixed from the first audit
 
@@ -36,7 +36,14 @@ The API does not send email or connect to a CRM. Production hosting must provide
 - keyboard focus indicators are visible
 - form errors use an alert region and successful submission uses a live status region
 
-## Automated test suite
+## Automated test results — PASS
+
+Latest GitHub Actions run: [Run #48107034050](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48107034050)
+
+- Dependency installation: PASS
+- Automated tests: **8 passed, 0 failed**
+- Production build: PASS (Vite production bundle generated)
+- Media integrity: PASS (all 5 WebP images and both MP4 files exist and pass file-signature checks)
 
 The GitHub Actions workflow now runs:
 1. `npm install --no-audit --no-fund`
@@ -51,6 +58,7 @@ The tests cover:
 - API health endpoint
 - accepted enquiry persistence
 - invalid enquiry rejection without persistence
+- all 7 required media files exist and have valid WebP/MP4 file signatures
 
 ## Remaining manual release checks
 
