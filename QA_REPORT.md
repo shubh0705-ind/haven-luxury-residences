@@ -3,67 +3,65 @@
 **Test date:** 2026-12-08  
 **Repository:** `shubh0705-ind/haven-luxury-residences`  
 **Branch:** `main`  
-**Verdict:** **Not ready for client launch**
+**Current QA status:** Initial release blockers addressed; automated verification running on the latest commit.
 
-## Executive summary
+## Fixed from the first audit
 
-The React/Vite source now passes the production build in GitHub Actions. The deployed website is not yet functionally complete because the required image and video files are not present in the GitHub repository. The enquiry form is a front-end demonstration and does not send leads to a server.
-
-## Test results
-
-| Area | Result | Evidence |
-|---|---|---|
-| Dependency installation | PASS | GitHub Actions installed 70 packages |
-| Production build | PASS | Vite 6.4.6 transformed 1,933 modules and built successfully |
-| JSX/JavaScript syntax | PASS | `src/App.jsx`, `src/main.jsx`, and `vite.config.js` syntax-checked |
-| In-page navigation targets | PASS | `#home`, `#villa`, `#interiors`, `#experiences`, `#gallery`, `#location`, and `#contact` exist |
-| Required image assets in GitHub | FAIL | `public/images/` contains only its README; the five referenced WebP files are missing |
-| Required video assets in GitHub | FAIL | `public/videos/` contains only its README; the orbit and property-film MP4 files are missing |
-| Gallery/video visual runtime | BLOCKED | The UI references the missing local media, so image and video requests will return 404 until uploaded |
-| Enquiry delivery | FAIL / NOT IMPLEMENTED | Submit handler only changes React state; there is no API, email or CRM request |
-| Keyboard accessibility | NEEDS IMPROVEMENT | Clickable `PhotoFrame` is a `div` with button role/tab index but no Enter/Space handler; gallery tile images have no descriptive alt text |
-| Browser/device E2E | NOT RUN | Build and source-level checks were performed; a live browser test is still required after assets are present |
-
-## Defects to resolve before launch
-
-### P0 — Restore the media bundle
-
-Upload these files to the repository at the exact paths expected by the application:
-
-**Images**
+### Media assets restored
+All locally referenced media assets are now tracked in the repository:
 - `public/images/villa-exterior.webp`
 - `public/images/living-room.webp`
 - `public/images/kitchen.webp`
 - `public/images/bedroom.webp`
 - `public/images/pool-garden.webp`
-
-**Videos**
 - `public/videos/haven-360-orbit-wide.mp4`
 - `public/videos/haven-property-film.mp4`
 
-The V6 project archive contains the generated media. These binary files were not uploaded by the GitHub text-file integration.
+### Enquiry form now submits to a backend
+The previous client-only success state has been replaced by a real `POST /api/inquiries` request. The API:
+- validates and normalizes names and email addresses server-side
+- limits field lengths and JSON payload size
+- rate-limits enquiry submissions
+- includes a hidden honeypot field for simple bot filtering
+- writes accepted submissions to `DATA_DIR/inquiries.jsonl`
+- returns an enquiry reference ID only after the record is saved
 
-### P1 — Connect the enquiry form
+The API does not send email or connect to a CRM. Production hosting must provide a persistent private data volume through `DATA_DIR`, access controls, backups and a client-approved privacy/retention policy.
 
-The current submit handler calls `setSubmitted(true)` only. Connect it to a secure server endpoint, CRM or email service; add server-side validation, spam protection and consent/privacy handling before receiving real enquiries.
+### Accessibility updates
+- Clickable photo frames now use semantic buttons rather than a clickable `div`
+- gallery images have descriptive alternative text
+- gallery and enquiry dialogs expose dialog semantics
+- Escape closes active dialogs
+- keyboard focus indicators are visible
+- form errors use an alert region and successful submission uses a live status region
 
-### P2 — Accessibility and interaction polish
+## Automated test suite
 
-- Add Enter/Space keyboard activation to clickable `PhotoFrame` elements, or replace them with semantic buttons.
-- Add descriptive `alt` text to gallery images.
-- Add Escape-key close and sensible focus management to the modal dialogs.
-- Test menu, galleries and video modal with keyboard and screen-reader navigation.
+The GitHub Actions workflow now runs:
+1. `npm install --no-audit --no-fund`
+2. `npm test` — validation and API integration tests
+3. `npm run build` — Vite production build
 
-### P2 — Browser/device verification
+The tests cover:
+- valid enquiry normalization
+- invalid name/email rejection
+- maximum field lengths
+- honeypot detection
+- API health endpoint
+- accepted enquiry persistence
+- invalid enquiry rejection without persistence
 
-After restoring media, run the site in desktop Chrome, mobile Chrome and Safari. Verify every image/video request returns HTTP 200, test the mobile menu and video playback, and submit a test enquiry against the connected backend.
+## Remaining manual release checks
 
-## Build evidence
+Automated build/API tests do not substitute for browser-based E2E testing. Before client launch:
+- run desktop and mobile browser checks on Chrome and Safari
+- verify the images and MP4s load and play on target devices
+- test keyboard-only gallery and dialog operation
+- configure a persistent `DATA_DIR` on the production host
+- agree how the client receives and manages stored enquiries
+- verify all property facts and concept-art disclosures
 
-GitHub Actions workflow: [HAVEN CI](https://github.com/shubh0705-ind/haven-luxury-residences/actions)
+## Important accuracy note
 
-The CI workflow currently checks dependency installation and `npm run build`. It is a build check, not a full browser end-to-end test.
-
-## Asset and data accuracy
-
-The villa imagery is AI-generated concept artwork, not verified photography of a completed property. Verify property dimensions, room counts, location and all marketing claims with the client before publication.
+The villa visuals are AI-generated architectural concept artwork, not verified photos of a completed property. The orbit and property film are image-based visualizations, not a true 3D reconstruction or navigable 360-degree capture.
