@@ -1,6 +1,6 @@
 # HAVEN — Vercel deployment configuration
 
-The Vite frontend builds to `dist/`. Vercel serves the static frontend from its CDN and deploys the Node/Express catch-all function at `api/[...path].js`, which handles `/api/health` and `/api/inquiries`. The self-hosted `server/index.js` process is for non-Vercel hosting.
+The Vite frontend builds to `dist/`. Vercel serves the static frontend from its CDN and deploys the Express function from `api/index.js`, following the documented Vite + Express project layout. The self-hosted `server/index.js` process is for non-Vercel hosting.
 
 ## 1. Persistent enquiry storage — required
 
