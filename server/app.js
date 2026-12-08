@@ -7,6 +7,20 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { validateInquiry } from './validation.js'
 
+const isVercelRuntime = process.env.VERCEL === '1'
+const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '')
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
+const resendApiKey = process.env.RESEND_API_KEY || ''
+const enquiryToEmail = process.env.ENQUIRY_TO_EMAIL || ''
+const enquiryFromEmail = process.env.ENQUIRY_FROM_EMAIL || ''
+const privacyNoticeApproved = process.env.PRIVACY_NOTICE_APPROVED === 'true'
+
+const hasPersistentDatabase = Boolean(supabaseUrl && supabaseServiceKey)
+const hasEmailNotifications = Boolean(resendApiKey && enquiryToEmail && enquiryFromEmail)
+const isProductionEnquiryReady = () => !isVercelRuntime || (
+  hasPersistentDatabase && hasEmailNotifications && privacyNoticeApproved
+)
+
 const isInsideDirectory = (parent, candidate) => {
   const relative = path.relative(parent, candidate)
   return relative === '' || (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative))
@@ -57,6 +71,81 @@ function isSameOriginRequest(req) {
   }
 }
 
+async function persistInquiry(record, dataDirectory, distDirectory, serveStatic) {
+  if (hasPersistentDatabase) {
+    const response = await fetch(supabaseUrl + '/rest/v1/haven_inquiries', {
+      method: 'POST',
+      headers: {
+        apikey: supabaseServiceKey,
+        Authorization: 'Bearer ' + supabaseServiceKey,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify(record)
+    })
+    if (!response.ok) {
+      throw new Error('Persistent enquiry storage rejected the record.')
+    }
+    return 'supabase'
+  }
+
+  if (isVercelRuntime) {
+    const error = new Error('Production enquiry storage is not configured.')
+    error.statusCode = 503
+    throw error
+  }
+
+  // Local/self-hosted development fallback. Vercel Functions must never use
+  // their ephemeral filesystem as the only record of a customer enquiry.
+  const privateDirectory = await getPrivateDataDirectory(dataDirectory, distDirectory, serveStatic)
+  const recordPath = path.join(privateDirectory, 'inquiries.jsonl')
+  const flags = fsConstants.O_APPEND | fsConstants.O_CREAT | fsConstants.O_WRONLY | (fsConstants.O_NOFOLLOW || 0)
+  const handle = await fs.open(recordPath, flags, 0o600)
+  try {
+    await handle.chmod(0o600)
+    await handle.writeFile(JSON.stringify(record) + '\n', 'utf8')
+  } finally {
+    await handle.close()
+  }
+  return 'local-file'
+}
+
+async function sendEnquiryNotification(record) {
+  if (!hasEmailNotifications) return false
+
+  const text = [
+    'A new enquiry was submitted on the HAVEN website.',
+    '',
+    'Name: ' + record.name,
+    'Email: ' + record.email,
+    'Phone: ' + (record.phone || 'Not supplied'),
+    'Interest: ' + record.interest,
+    'Message: ' + (record.message || 'No message supplied'),
+    '',
+    'Reference: ' + record.id,
+    'Received: ' + record.createdAt
+  ].join('\n')
+
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + resendApiKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: enquiryFromEmail,
+        to: [enquiryToEmail],
+        subject: 'New HAVEN private residence enquiry',
+        text
+      })
+    })
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
 export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve('data'), serveStatic = false } = {}) {
   const app = express()
   const distDirectory = path.resolve('dist')
@@ -64,7 +153,6 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
   app.disable('x-powered-by')
 
   // Trust only an explicitly configured number of reverse-proxy hops.
-  // Never enable unrestricted proxy trust because clients could spoof IP headers.
   if (process.env.TRUST_PROXY_HOPS !== undefined) {
     const hops = Number(process.env.TRUST_PROXY_HOPS)
     if (!Number.isInteger(hops) || hops < 1 || hops > 5) {
@@ -100,8 +188,6 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
     return next()
   })
 
-  // The site and API are same-origin. Reject cross-site browser writes and
-  // keep API responses, including errors, out of shared and browser caches.
   app.use('/api', (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store')
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !isSameOriginRequest(req)) {
@@ -110,11 +196,22 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
     return next()
   })
 
-  // Enquiry submissions do not require compressed JSON request bodies.
   app.use(express.json({ limit: '12kb', strict: true, inflate: false }))
 
   app.get('/api/health', (_req, res) => {
-    res.status(200).json({ status: 'ok', service: 'haven-api' })
+    if (isVercelRuntime) {
+      const ready = isProductionEnquiryReady()
+      return res.status(ready ? 200 : 503).json({
+        status: ready ? 'ok' : 'not_ready',
+        service: 'haven-api',
+        readiness: {
+          persistentStorage: hasPersistentDatabase,
+          emailNotifications: hasEmailNotifications,
+          privacyNoticeApproved
+        }
+      })
+    }
+    return res.status(200).json({ status: 'ok', service: 'haven-api' })
   })
 
   app.post('/api/inquiries', rateLimit({
@@ -133,7 +230,11 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
         })
       }
       if (result.isSpam) {
-        return res.status(201).json({ message: 'Thank you. Your enquiry has been received.' })
+        return res.status(201).json({ message: 'Thank you. Your enquiry has been received.', notificationSent: false })
+      }
+
+      if (isVercelRuntime && !privacyNoticeApproved) {
+        return res.status(503).json({ message: 'Enquiries are temporarily disabled while the approved privacy notice is being configured.' })
       }
 
       const record = {
@@ -146,18 +247,18 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
         message: result.value.message
       }
 
-      const privateDirectory = await getPrivateDataDirectory(dataDirectory, distDirectory, serveStatic)
-      const recordPath = path.join(privateDirectory, 'inquiries.jsonl')
-      const flags = fsConstants.O_APPEND | fsConstants.O_CREAT | fsConstants.O_WRONLY | (fsConstants.O_NOFOLLOW || 0)
-      const handle = await fs.open(recordPath, flags, 0o600)
-      try {
-        await handle.chmod(0o600)
-        await handle.writeFile(JSON.stringify(record) + '\n', 'utf8')
-      } finally {
-        await handle.close()
+      const storage = await persistInquiry(record, dataDirectory, distDirectory, serveStatic)
+      const notificationSent = await sendEnquiryNotification(record)
+      if (!notificationSent) {
+        console.error('HAVEN enquiry notification could not be confirmed. Reference: ' + record.id)
       }
 
-      return res.status(201).json({ message: 'Your enquiry has been received.', referenceId: record.id })
+      return res.status(201).json({
+        message: 'Your enquiry has been recorded.',
+        referenceId: record.id,
+        notificationSent,
+        storage
+      })
     } catch (error) {
       return next(error)
     }
@@ -188,7 +289,9 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
     if ((error instanceof SyntaxError && 'body' in error) || (error && error.type === 'entity.parse.failed')) {
       return res.status(400).json({ message: 'The request body must contain valid JSON.' })
     }
-    // Do not log request bodies, enquiry details, or filesystem paths.
+    if (error && error.statusCode === 503) {
+      return res.status(503).json({ message: error.message })
+    }
     console.error('HAVEN API request failed.')
     return res.status(500).json({ message: 'We could not save your enquiry. Please try again later.' })
   })
