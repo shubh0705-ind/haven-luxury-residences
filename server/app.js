@@ -57,16 +57,161 @@ function isSameOriginRequest(req) {
   }
 }
 
-export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve('data'), serveStatic = false } = {}) {
+function isValidEmail(value) {
+  return typeof value === 'string' && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(value.trim())
+}
+
+function emailFromHeader(value) {
+  const match = typeof value === 'string' ? value.match(/<([^<>]+)>/) : null
+  return match ? match[1].trim() : (typeof value === 'string' ? value.trim() : '')
+}
+
+function isValidHttpsUrl(value) {
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password
+  } catch {
+    return false
+  }
+}
+
+function isValidHttpsBaseUrl(value) {
+  try {
+    const parsed = new URL(value)
+    return isValidHttpsUrl(value) &&
+      !parsed.search &&
+      !parsed.hash &&
+      (parsed.pathname === '/' || parsed.pathname === '')
+  } catch {
+    return false
+  }
+}
+
+export function createApp({
+  dataDirectory = process.env.DATA_DIR || path.resolve('data'),
+  serveStatic = false,
+  runtime = process.env.VERCEL === '1',
+  env = process.env,
+  fetchImpl = globalThis.fetch
+} = {}) {
   const app = express()
   const distDirectory = path.resolve('dist')
+  const supabaseUrl = (env.SUPABASE_URL || '').replace(/\/+$/, '')
+  const supabaseServiceKey = env.SUPABASE_SERVICE_ROLE_KEY || ''
+  const resendApiKey = env.RESEND_API_KEY || ''
+  const enquiryToEmail = env.ENQUIRY_TO_EMAIL || ''
+  const enquiryFromEmail = env.ENQUIRY_FROM_EMAIL || ''
+  const privacyNoticeApproved = env.PRIVACY_NOTICE_APPROVED === 'true'
+  const privacyPolicyUrl = env.PRIVACY_POLICY_URL || ''
+  const privacyController = (env.PRIVACY_CONTROLLER || '').trim()
+  const privacyContactEmail = (env.PRIVACY_CONTACT_EMAIL || '').trim()
+  const dataRetentionPeriod = (env.DATA_RETENTION_PERIOD || '').trim()
+  const validPrivacyPolicyUrl = isValidHttpsUrl(privacyPolicyUrl)
+
+  const hasPersistentDatabase = Boolean(isValidHttpsBaseUrl(supabaseUrl) && supabaseServiceKey)
+  const hasEmailNotifications = Boolean(
+    resendApiKey && isValidEmail(enquiryToEmail) && isValidEmail(emailFromHeader(enquiryFromEmail))
+  )
+  const hasApprovedPrivacyNotice = Boolean(
+    privacyNoticeApproved && validPrivacyPolicyUrl && privacyController &&
+    isValidEmail(privacyContactEmail) && dataRetentionPeriod
+  )
+  const isProductionEnquiryReady = () => !runtime || (
+    hasPersistentDatabase && hasEmailNotifications && hasApprovedPrivacyNotice
+  )
+
+  async function persistInquiry(record) {
+    if (hasPersistentDatabase) {
+      const databaseRecord = {
+        id: record.id,
+        created_at: record.createdAt,
+        name: record.name,
+        email: record.email,
+        phone: record.phone,
+        interest: record.interest,
+        message: record.message
+      }
+      const response = await fetchImpl(supabaseUrl + '/rest/v1/haven_inquiries', {
+        method: 'POST',
+        headers: {
+          apikey: supabaseServiceKey,
+          Authorization: 'Bearer ' + supabaseServiceKey,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal'
+        },
+        body: JSON.stringify(databaseRecord),
+        signal: AbortSignal.timeout(8000)
+      })
+      if (!response.ok) {
+        const error = new Error('Persistent enquiry storage rejected the record.')
+        error.statusCode = 502
+        throw error
+      }
+      return 'supabase'
+    }
+
+    if (runtime) {
+      const error = new Error('Production enquiry storage is not configured.')
+      error.statusCode = 503
+      throw error
+    }
+
+    // Local/self-hosted fallback only. Vercel Functions must never use an
+    // ephemeral filesystem as the only record of a customer enquiry.
+    const privateDirectory = await getPrivateDataDirectory(dataDirectory, distDirectory, serveStatic)
+    const recordPath = path.join(privateDirectory, 'inquiries.jsonl')
+    const flags = fsConstants.O_APPEND | fsConstants.O_CREAT | fsConstants.O_WRONLY | (fsConstants.O_NOFOLLOW || 0)
+    const handle = await fs.open(recordPath, flags, 0o600)
+    try {
+      await handle.chmod(0o600)
+      await handle.writeFile(JSON.stringify(record) + '\n', 'utf8')
+    } finally {
+      await handle.close()
+    }
+    return 'local-file'
+  }
+
+  async function sendEnquiryNotification(record) {
+    if (!hasEmailNotifications) return false
+
+    const text = [
+      'A new enquiry was submitted on the HAVEN website.',
+      '',
+      'Name: ' + record.name,
+      'Email: ' + record.email,
+      'Phone: ' + (record.phone || 'Not supplied'),
+      'Interest: ' + record.interest,
+      'Message: ' + (record.message || 'No message supplied'),
+      '',
+      'Reference: ' + record.id,
+      'Received: ' + record.createdAt
+    ].join('\n')
+
+    try {
+      const response = await fetchImpl('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + resendApiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: enquiryFromEmail,
+          to: [enquiryToEmail],
+          subject: 'New HAVEN private residence enquiry',
+          text
+        }),
+        signal: AbortSignal.timeout(8000)
+      })
+      return response.ok
+    } catch {
+      return false
+    }
+  }
 
   app.disable('x-powered-by')
 
-  // Trust only an explicitly configured number of reverse-proxy hops.
-  // Never enable unrestricted proxy trust because clients could spoof IP headers.
-  if (process.env.TRUST_PROXY_HOPS !== undefined) {
-    const hops = Number(process.env.TRUST_PROXY_HOPS)
+  if (env.TRUST_PROXY_HOPS !== undefined && env.TRUST_PROXY_HOPS !== '') {
+    const hops = Number(env.TRUST_PROXY_HOPS)
     if (!Number.isInteger(hops) || hops < 1 || hops > 5) {
       throw new Error('TRUST_PROXY_HOPS must be an integer from 1 to 5.')
     }
@@ -100,8 +245,6 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
     return next()
   })
 
-  // The site and API are same-origin. Reject cross-site browser writes and
-  // keep API responses, including errors, out of shared and browser caches.
   app.use('/api', (req, res, next) => {
     res.setHeader('Cache-Control', 'no-store')
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !isSameOriginRequest(req)) {
@@ -110,11 +253,22 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
     return next()
   })
 
-  // Enquiry submissions do not require compressed JSON request bodies.
   app.use(express.json({ limit: '12kb', strict: true, inflate: false }))
 
   app.get('/api/health', (_req, res) => {
-    res.status(200).json({ status: 'ok', service: 'haven-api' })
+    if (runtime) {
+      const ready = isProductionEnquiryReady()
+      return res.status(ready ? 200 : 503).json({
+        status: ready ? 'ok' : 'not_ready',
+        service: 'haven-api',
+        readiness: {
+          persistentStorage: hasPersistentDatabase,
+          emailNotifications: hasEmailNotifications,
+          privacyNoticeApproved: hasApprovedPrivacyNotice
+        }
+      })
+    }
+    return res.status(200).json({ status: 'ok', service: 'haven-api' })
   })
 
   app.post('/api/inquiries', rateLimit({
@@ -133,7 +287,11 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
         })
       }
       if (result.isSpam) {
-        return res.status(201).json({ message: 'Thank you. Your enquiry has been received.' })
+        return res.status(201).json({ message: 'Thank you. Your enquiry has been received.', notificationSent: false })
+      }
+
+      if (runtime && !isProductionEnquiryReady()) {
+        return res.status(503).json({ message: 'Enquiries are temporarily disabled until persistent storage, email notifications and the approved privacy notice are configured.' })
       }
 
       const record = {
@@ -146,18 +304,18 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
         message: result.value.message
       }
 
-      const privateDirectory = await getPrivateDataDirectory(dataDirectory, distDirectory, serveStatic)
-      const recordPath = path.join(privateDirectory, 'inquiries.jsonl')
-      const flags = fsConstants.O_APPEND | fsConstants.O_CREAT | fsConstants.O_WRONLY | (fsConstants.O_NOFOLLOW || 0)
-      const handle = await fs.open(recordPath, flags, 0o600)
-      try {
-        await handle.chmod(0o600)
-        await handle.writeFile(JSON.stringify(record) + '\n', 'utf8')
-      } finally {
-        await handle.close()
+      const storage = await persistInquiry(record)
+      const notificationSent = await sendEnquiryNotification(record)
+      if (!notificationSent) {
+        console.error('HAVEN enquiry notification could not be confirmed. Reference: ' + record.id)
       }
 
-      return res.status(201).json({ message: 'Your enquiry has been received.', referenceId: record.id })
+      return res.status(201).json({
+        message: 'Your enquiry has been recorded.',
+        referenceId: record.id,
+        notificationSent,
+        storage
+      })
     } catch (error) {
       return next(error)
     }
@@ -188,7 +346,12 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
     if ((error instanceof SyntaxError && 'body' in error) || (error && error.type === 'entity.parse.failed')) {
       return res.status(400).json({ message: 'The request body must contain valid JSON.' })
     }
-    // Do not log request bodies, enquiry details, or filesystem paths.
+    if (error && error.statusCode === 503) {
+      return res.status(503).json({ message: error.message })
+    }
+    if (error && error.statusCode === 502) {
+      return res.status(502).json({ message: 'The enquiry could not be saved to the secure database.' })
+    }
     console.error('HAVEN API request failed.')
     return res.status(500).json({ message: 'We could not save your enquiry. Please try again later.' })
   })
