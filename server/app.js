@@ -95,6 +95,11 @@ export function createApp({ dataDirectory = process.env.DATA_DIR || path.resolve
     frameguard: { action: 'deny' }
   }))
 
+  app.use((_req, res, next) => {
+    res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(), payment=(), usb=()')
+    return next()
+  })
+
   // The site and API are same-origin. Reject cross-site browser writes and
   // keep API responses, including errors, out of shared and browser caches.
   app.use('/api', (req, res, next) => {
