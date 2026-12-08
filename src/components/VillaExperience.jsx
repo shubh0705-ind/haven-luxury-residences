@@ -124,7 +124,7 @@ export default function VillaExperience() {
   const stateRef = useRef({ controls: null, renderer: null, scene: null, hemisphere: null, directional: null, frame: 0 })
   const [error, setError] = useState('')
   const [evening, setEvening] = useState(false)
-  const [autoRotate, setAutoRotate] = useState(true)
+  const [autoRotate, setAutoRotate] = useState(false)
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
@@ -175,8 +175,9 @@ export default function VillaExperience() {
       controls.minDistance = 10
       controls.maxDistance = 36
       controls.maxPolarAngle = Math.PI * .48
-      controls.autoRotate = true
+      controls.autoRotate = autoRotate
       controls.autoRotateSpeed = .45
+      controls.listenToKeyEvents(window)
       controls.update()
 
       stateRef.current = { controls, renderer, scene, hemisphere, directional, frame: 0 }
@@ -216,6 +217,7 @@ export default function VillaExperience() {
         setReady(false)
       }
     } catch (cause) {
+      if (renderer?.domElement && mount.contains(renderer.domElement)) mount.removeChild(renderer.domElement)
       renderer?.dispose()
       setError('Interactive 3D is unavailable in this browser. Please use the image gallery or property film instead.')
       return undefined
@@ -251,10 +253,10 @@ export default function VillaExperience() {
       {!ready && !error && <div className="villa-3d-loading">Preparing the interactive villa model…</div>}
       {error && <div className="villa-3d-error" role="status">{error}</div>}
     </div>
-    <div className="villa-3d-controls" aria-label="3D scene controls">
-      <button type="button" onClick={() => setAutoRotate(value => !value)} aria-pressed={autoRotate}><Move3D size={15}/>{autoRotate ? 'PAUSE ROTATION' : 'AUTO ROTATE'}</button>
-      <button type="button" onClick={resetView}><RotateCcw size={15}/> RESET VIEW</button>
-      <button type="button" onClick={() => setEvening(value => !value)} aria-pressed={evening}>{evening ? <Sun size={15}/> : <Moon size={15}/>} {evening ? 'DAYLIGHT' : 'EVENING'}</button>
+    <div className="villa-3d-controls" role="group" aria-label="3D scene controls">
+      <button type="button" onClick={() => setAutoRotate(value => !value)} aria-pressed={autoRotate} disabled={!ready || Boolean(error)}><Move3D size={15}/>{autoRotate ? 'PAUSE ROTATION' : 'AUTO ROTATE'}</button>
+      <button type="button" onClick={resetView} disabled={!ready || Boolean(error)}><RotateCcw size={15}/> RESET VIEW</button>
+      <button type="button" onClick={() => setEvening(value => !value)} aria-pressed={evening} disabled={!ready || Boolean(error)}>{evening ? <Sun size={15}/> : <Moon size={15}/>} {evening ? 'DAYLIGHT' : 'EVENING'}</button>
     </div>
     <p className="villa-3d-hint">DRAG TO ROTATE · SCROLL TO ZOOM · RIGHT-DRAG TO PAN</p>
   </div>
