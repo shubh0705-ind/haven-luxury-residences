@@ -7,7 +7,7 @@ function safeExternalUrl(value) {
   if (!candidate) return ''
   try {
     const url = new URL(candidate)
-    return url.protocol === 'https:' ? url.href : ''
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : ''
   } catch {
     return ''
   }
