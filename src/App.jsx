@@ -343,7 +343,7 @@ function App() {
 
     <section className="gallery section-shell" id="gallery">
       <Reveal className="section-label"><span>04</span> THE GALLERY</Reveal>
-      <div className="gallery-header"><Reveal><h2>A closer look<br/>at <em>HAVEN.</em></h2></Reveal><Reveal delay={.1}><p>Explore the residence through a curated collection of spaces and details.</p></Reveal></div>
+      <div className="gallery-header"><Reveal><h2>A closer look<br/>at <em>HAVEN.</em></h2></Reveal><Reveal delay={.1}><p>Explore the residence through a curated collection of spaces and details.</p><p className="gallery-disclosure">All imagery shown is AI-generated architectural concept visualisation, not verified photography of a completed property.</p></Reveal></div>
       <div className="gallery-grid">
         <button className="gallery-tile gallery-large" onClick={()=>openScene(scenes[0])} aria-label="Open exterior image"><img src={scenes[0].image} alt="HAVEN villa exterior"/><span>01 / EXTERIOR <ArrowUpRight/></span></button>
         <button className="gallery-tile" onClick={()=>openScene(scenes[1])} aria-label="Open living room image"><img src={scenes[1].image} alt="HAVEN living room"/><span>02 / LIVING <ArrowUpRight/></span></button>
@@ -394,7 +394,10 @@ function App() {
           <p><strong>Website operator</strong><span>{siteConfig.privacy.controller || 'To be supplied by the property owner before launch'}</span></p>
           <p><strong>Privacy contact</strong><span>{siteConfig.privacy.contactEmail || 'To be supplied and verified before launch'}</span></p>
           <p><strong>Data retention</strong><span>{siteConfig.privacy.retention || 'Retention period to be approved by the operator'}</span></p>
-          <small>This privacy information must be reviewed and approved by the website operator before production enquiries are enabled.</small>
+          {siteConfig.privacy.policyUrl
+            ? <a className="under-link" href={siteConfig.privacy.policyUrl} target="_blank" rel="noopener noreferrer">READ THE FULL PRIVACY POLICY <ArrowUpRight size={14}/></a>
+            : <small>The full privacy policy, legal basis, user rights and retention/deletion procedure must be supplied and approved by the website operator before production enquiries are enabled.</small>}
+          <small>This section is a summary only. It is not a substitute for the operator's complete approved privacy notice.</small>
         </div>
       </div>
     </section>
