@@ -4,7 +4,6 @@ import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BedDouble, Check, Expand,
   Home, Mail, MapPin, Menu, Moon, Play, Plus, Ruler, Sun, Waves, X, Phone
 } from 'lucide-react'
-import VillaExperience from './components/VillaExperience'
 import { siteConfig, whatsappUrl } from './config/site'
 
 const VillaExperience = lazy(() => import('./components/VillaExperience'))
@@ -35,7 +34,7 @@ function DeferredVillaExperience() {
   return <div ref={hostRef}>
     {shouldLoad
       ? <Suspense fallback={<div className="villa-3d-loading-shell" role="status">Loading interactive 3D experience…</div>}>
-          <DeferredVillaExperience/>
+          <VillaExperience/>
         </Suspense>
       : <div className="villa-3d-loading-shell">The interactive 3D experience will load as you reach this section.</div>}
   </div>
