@@ -3,52 +3,65 @@
 A responsive luxury real-estate concept website for a contemporary villa in Goa, built with React and Vite.
 
 ## Requirements
-- Node.js 20 or 22
+
+- Node.js 22.12 or newer (22.x recommended)
 - npm
 
 ## Local development
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-The dev command starts the Vite frontend and the local enquiry API together. Vite proxies `/api` requests to the API on port 3001. Open the URL printed by Vite (normally `http://localhost:5173`).
+The development command starts the Vite frontend and the local enquiry API together. Both development servers bind to loopback addresses by default; Vite proxies `/api` requests to the API on port 3001. Open the local URL printed by Vite (normally `http://127.0.0.1:5173`). Do not expose the Vite development server to the public internet.
 
 ## Automated checks and production build
 
 ```bash
+npm ci
+npm audit --audit-level=high
 npm test
 npm run build
 npm start
 ```
 
-The production server serves the built frontend and API on port 3000 (or `PORT` if set).
+The production server serves the built frontend and API on port 3000 (or `PORT` if set). Production hosting must terminate HTTPS, redirect HTTP to HTTPS, and expose only the intended public web port. Do not publish the API development port.
 
-## Enquiry API
+## Enquiry API and data protection
+
 - `GET /api/health` — health check
-- `POST /api/inquiries` — validates and stores a private enquiry
-- Server-side validation for name, email, phone, interest and message
-- JSON request body size limit, rate limiting and hidden honeypot field
+- `POST /api/inquiries` — validates and stores an enquiry
+- Server-side validation and an allowlist for enquiry type
+- 12 KB JSON body limit; compressed JSON request bodies are rejected
+- Rate limiting and a honeypot field
+- Same-origin checks for browser write requests
+- Security headers, including a restrictive Content Security Policy
 - Enquiries are appended to `DATA_DIR/inquiries.jsonl` (default: `./data/inquiries.jsonl`)
 
-The API stores enquiries on the server; it does not send email or integrate with a CRM. For production, set `DATA_DIR` to a persistent private volume, restrict server/file access, configure backups and retention, and add the final client-approved privacy notice and contact workflow.
+The API stores enquiries on the server; it does not send email or integrate with a CRM. Use a dedicated persistent private volume for `DATA_DIR`, outside the public `dist` directory. The application sets the directory to mode `0700` and the enquiry file to `0600` on supported POSIX hosts. Back up the data securely, restrict host/operator access, set a retention/deletion period, and display a client-approved privacy notice before collecting real customer information.
 
-## Assets
+If the application is behind a reverse proxy, configure `TRUST_PROXY_HOPS` to the exact number of trusted proxy hops (1–5). Do not use unrestricted proxy trust. The proxy must prevent direct public access to the application port and must set/replace forwarded headers correctly.
+
+## Security and dependency maintenance
+
+- Commit and install the reviewed `package-lock.json` with `npm ci`.
+- CI runs `npm audit --audit-level=high`, tests and a production build.
+- Dependabot checks npm packages and GitHub Actions weekly.
+- The Vite development server is restricted to loopback.
+- The API rejects compressed request bodies, validates same-origin browser writes, and applies a restrictive CSP.
+
+Security controls reduce risk but do not replace deployment hardening, vulnerability monitoring, backups, access governance or periodic penetration testing.
+
+## Assets and experience
+
 - `public/images/` includes the generated villa exterior, living room, kitchen, bedroom and pool/garden WebP assets.
-- `public/videos/` includes the slower 48 fps wide exterior orbit and the property film MP4.
-
-## Experience
-- Cinematic villa hero with pointer parallax
-- Responsive navigation and mobile menu
-- Exterior, living room, kitchen, master suite and pool/garden gallery
-- Scene viewer with previous/next navigation
-- Day/evening visual treatment
-- Looping 360° orbit and full property-film video modals
-- Private-viewing enquiry modal with server-side validation and persistence
+- `public/videos/` includes the exterior orbit and property film MP4.
+- Cinematic villa hero, responsive navigation, gallery, scene viewer, day/evening treatment, looping orbit and enquiry modal.
 
 ## Accuracy and production checklist
+
 - Villa visuals are AI-generated architectural concept artwork, not verified photographs of a built property.
 - Verify property size, room counts, address, coordinates and all marketing statements before commercial publication.
-- Provide a client-approved privacy notice and retention policy before collecting real customer data.
+- Agree the privacy notice, data controller, access, backups and retention with the client.
 - This is an image/video-based architectural presentation, not a real-time navigable 3D model.
