@@ -35,7 +35,6 @@ Set the following Vercel build-time variables only after receiving them from the
 - `VITE_BRAND_LOGO_URL` — same-origin public asset path, for example `/images/client-logo.svg`
 - `VITE_CONTACT_EMAIL`, `VITE_CONTACT_PHONE`, `VITE_WHATSAPP_NUMBER`, `VITE_INSTAGRAM_URL`
 - `VITE_PRIVACY_CONTROLLER`, `VITE_PRIVACY_CONTACT_EMAIL`, `VITE_PRIVACY_POLICY_URL`, `VITE_DATA_RETENTION_PERIOD`
-- `VITE_PRIVACY_NOTICE_APPROVED=true` only after the complete privacy notice has been approved for publication
 
 Also set these **server-only** variables, matching the approved public policy details:
 - `PRIVACY_NOTICE_APPROVED=true`
