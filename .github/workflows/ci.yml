@@ -12,18 +12,22 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Test and production build
+    name: Security audit, tests and production build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Run validation and API tests
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Check dependency advisories
+        run: npm audit --audit-level=high
+      - name: Run validation, security and API tests
         run: npm test
       - name: Build production bundle
         run: npm run build
