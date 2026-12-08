@@ -66,12 +66,19 @@ function emailFromHeader(value) {
   return match ? match[1].trim() : (typeof value === 'string' ? value.trim() : '')
 }
 
+function isValidHttpsUrl(value) {
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password
+  } catch {
+    return false
+  }
+}
+
 function isValidHttpsBaseUrl(value) {
   try {
     const parsed = new URL(value)
-    return parsed.protocol === 'https:' &&
-      !parsed.username &&
-      !parsed.password &&
+    return isValidHttpsUrl(value) &&
       !parsed.search &&
       !parsed.hash &&
       (parsed.pathname === '/' || parsed.pathname === '')
@@ -99,12 +106,7 @@ export function createApp({
   const privacyController = (env.PRIVACY_CONTROLLER || '').trim()
   const privacyContactEmail = (env.PRIVACY_CONTACT_EMAIL || '').trim()
   const dataRetentionPeriod = (env.DATA_RETENTION_PERIOD || '').trim()
-  let validPrivacyPolicyUrl = false
-  try {
-    validPrivacyPolicyUrl = new URL(privacyPolicyUrl).protocol === 'https:'
-  } catch {
-    validPrivacyPolicyUrl = false
-  }
+  const validPrivacyPolicyUrl = isValidHttpsUrl(privacyPolicyUrl)
 
   const hasPersistentDatabase = Boolean(isValidHttpsBaseUrl(supabaseUrl) && supabaseServiceKey)
   const hasEmailNotifications = Boolean(
