@@ -8,6 +8,7 @@ import VillaExperience from './components/VillaExperience'
 import { siteConfig, whatsappUrl } from './config/site'
 
 const A = '/images/'
+const specIcons = { BEDROOMS: BedDouble, 'PRIVATE POOL': Waves, 'BUILT-UP AREA': Ruler, LEVELS: Home }
 const scenes = [
   { id: 'exterior', label: 'Exterior', category: 'THE RESIDENCE', image: `${A}villa-exterior.webp`, description: 'A sculptural composition of glass, natural stone and warm timber, set within a private tropical landscape.' },
   { id: 'living', label: 'Living room', category: 'INTERIORS', image: `${A}living-room.webp`, description: 'Open-plan living framed by full-height glazing, tactile finishes and a calm, layered material palette.' },
@@ -227,7 +228,7 @@ function App() {
       <Reveal className="spec-strip" delay={.08}>
         {siteConfig.specifications.length
           ? siteConfig.specifications.map((item, index) => {
-              const SpecIcon = [BedDouble, Waves, Ruler, Home][index]
+              const SpecIcon = specIcons[item.label] || Home
               return <div key={item.label}><SpecIcon/><strong>{item.value}</strong><span>{item.label}</span></div>
             })
           : <p className="spec-pending">Final residence specifications will be published after verification by the property owner.</p>}
@@ -345,7 +346,7 @@ function App() {
         <motion.div className="enquiry-modal" role="dialog" aria-modal="true" aria-labelledby="enquiry-title" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} exit={{opacity:0,y:12}} onClick={e=>e.stopPropagation()}>
           <button className="modal-close" onClick={()=>setEnquiryOpen(false)}><X/></button>
           {submitted ? <div className="form-success" role="status" aria-live="polite"><span><Check/></span><div className="eyebrow">MESSAGE RECEIVED</div><h2>Thank you.</h2><p>Your enquiry has been securely recorded.</p>{notificationSent === false && <p className="form-error">The enquiry was saved, but the team notification could not be confirmed. Please use the published contact details to follow up.</p>}<button className="btn-primary" onClick={()=>setEnquiryOpen(false)}>CLOSE <ArrowRight size={14}/></button></div> :
-            <><div className="eyebrow">CONNECT WITH HAVEN</div><h2 id="enquiry-title">Request a<br/><em>private viewing.</em></h2><p className="form-intro">Share a few details and our residence team will be in touch.</p>
+            <><div className="eyebrow">CONNECT WITH HAVEN</div><h2 id="enquiry-title">Request a<br/><em>private viewing.</em></h2><p className="form-intro">Share a few details so the property representative can follow up.</p>
               <form onSubmit={submitForm}>
                 <label className="honeypot-field" aria-hidden="true">Leave this field empty<input name="website" value={form.website} onChange={changeForm} tabIndex="-1" autoComplete="off"/></label>
                 <label>FULL NAME<input name="name" value={form.name} onChange={changeForm} placeholder="Your name" required/></label>
