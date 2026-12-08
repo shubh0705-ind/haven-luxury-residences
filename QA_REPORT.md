@@ -22,19 +22,20 @@
 
 ## Latest automated verification
 
-[Security hardening workflow run #48110048802](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48110048802)
+[Security hardening workflow run #48110656099](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48110048802)
 
 - Dependency installation from lockfile: PASS
 - npm audit: **0 vulnerabilities reported**
-- Automated tests: **13 passed, 0 failed**
+- Automated tests: **14 passed, 0 failed**
 - Production Vite build: PASS
 
 ## Security regression tests
 
 The test suite checks:
-- Content Security Policy, frame protection, MIME-sniffing protection, referrer policy and no-store API responses
+- Content Security Policy, HSTS, frame protection, Permissions Policy, MIME-sniffing protection, referrer policy and no-store API responses
 - rejection of cross-origin browser POST requests
 - rejection of compressed JSON bodies without process termination
+- enforcement of the 8-request/15-minute enquiry rate limit
 - private enquiry directory/file permissions
 - refusal to place enquiry records inside public `dist`
 - invalid enquiry type rejection
