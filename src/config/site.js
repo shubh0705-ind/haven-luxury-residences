@@ -7,7 +7,7 @@ function safeExternalUrl(value) {
   if (!candidate) return ''
   try {
     const url = new URL(candidate)
-    return ['https:', 'http:'].includes(url.protocol) ? url.href : ''
+    return url.protocol === 'https:' ? url.href : ''
   } catch {
     return ''
   }
@@ -24,7 +24,9 @@ function safeAssetPath(value) {
 }
 
 function safePhone(value) {
-  return clean(value).replace(/[^\d+]/g, '').slice(0, 24)
+  const raw = clean(value)
+  const digits = raw.replace(/\D/g, '').slice(0, 20)
+  return (raw.startsWith('+') ? '+' : '') + digits
 }
 
 function safeWhatsApp(value) {
@@ -47,6 +49,7 @@ export const siteConfig = {
     controller: clean(env.VITE_PRIVACY_CONTROLLER),
     contactEmail: safeEmail(env.VITE_PRIVACY_CONTACT_EMAIL),
     retention: clean(env.VITE_DATA_RETENTION_PERIOD),
+    policyUrl: safeExternalUrl(env.VITE_PRIVACY_POLICY_URL),
     approved: env.VITE_PRIVACY_NOTICE_APPROVED === 'true'
   },
   specifications: [
