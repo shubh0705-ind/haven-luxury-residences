@@ -33,6 +33,8 @@ test('API responses include restrictive browser security headers', async () => {
     assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin')
     assert.equal(response.headers.get('cache-control'), 'no-store')
     assert.equal(response.headers.get('x-powered-by'), null)
+    assert.match(response.headers.get('strict-transport-security') || '', /max-age=/)
+    assert.equal(response.headers.get('permissions-policy'), 'camera=(), geolocation=(), microphone=(), payment=(), usb=()')
   })
 })
 
@@ -98,4 +100,24 @@ test('refuses to store enquiry records inside the public dist directory', async 
     await new Promise(resolve => server.close(resolve))
     await rm(unsafeDirectory, { recursive: true, force: true })
   }
+})
+
+test('rate-limits bursts of enquiry submissions', async () => {
+  await withServer(async base => {
+    const statuses = []
+    for (let index = 0; index < 9; index += 1) {
+      const response = await fetch(base + '/api/inquiries', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Rate Limit Visitor',
+          email: 'visitor@example.com',
+          message: 'Testing request throttling.'
+        })
+      })
+      statuses.push(response.status)
+    }
+    assert.deepEqual(statuses.slice(0, 8), Array(8).fill(201))
+    assert.equal(statuses[8], 429)
+  })
 })
