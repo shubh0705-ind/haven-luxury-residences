@@ -68,3 +68,118 @@ test('invalid enquiry returns 400 and is not persisted', async () => {
     await assert.rejects(readFile(path.join(dataDirectory, 'inquiries.jsonl'), 'utf8'))
   })
 })
+
+
+async function withConfiguredVercelServer(run, env, fetchImpl) {
+  const server = createApp({ runtime: true, env, fetchImpl }).listen(0, '127.0.0.1')
+  await new Promise(resolve => server.once('listening', resolve))
+  const address = server.address()
+  try {
+    await run('http://127.0.0.1:' + address.port)
+  } finally {
+    await new Promise(resolve => server.close(resolve))
+  }
+}
+
+const productionEnv = {
+  SUPABASE_URL: 'https://haven-test.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-key',
+  RESEND_API_KEY: 'test-resend-key',
+  ENQUIRY_TO_EMAIL: 'owner@example.com',
+  ENQUIRY_FROM_EMAIL: 'HAVEN <enquiries@example.com>',
+  PRIVACY_NOTICE_APPROVED: 'true'
+}
+
+test('Vercel production readiness fails closed when storage, email or privacy approval is missing', async () => {
+  await withConfiguredVercelServer(async base => {
+    const health = await fetch(base + '/api/health')
+    assert.equal(health.status, 503)
+    const payload = await health.json()
+    assert.equal(payload.status, 'not_ready')
+    assert.equal(payload.readiness.persistentStorage, false)
+    assert.equal(payload.readiness.emailNotifications, false)
+
+    const submission = await fetch(base + '/api/inquiries', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Test Visitor',
+        email: 'visitor@example.com',
+        interest: 'Private viewing'
+      })
+    })
+    assert.equal(submission.status, 503)
+  }, { VERCEL: '1', PRIVACY_NOTICE_APPROVED: 'false' }, async () => {
+    throw new Error('External services must not be called before readiness checks pass.')
+  })
+})
+
+test('Vercel stores the correctly mapped Supabase record and sends a Resend notification', async () => {
+  const calls = []
+  const fakeFetch = async (url, options) => {
+    calls.push({ url, options })
+    return new Response(null, { status: 201 })
+  }
+
+  await withConfiguredVercelServer(async base => {
+    const health = await fetch(base + '/api/health')
+    assert.equal(health.status, 200)
+    const readiness = await health.json()
+    assert.deepEqual(readiness.readiness, {
+      persistentStorage: true,
+      emailNotifications: true,
+      privacyNoticeApproved: true
+    })
+
+    const response = await fetch(base + '/api/inquiries', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Test Visitor',
+        email: 'visitor@example.com',
+        phone: '+91 98765 43210',
+        interest: 'Private viewing',
+        message: 'Please arrange a private viewing.'
+      })
+    })
+    const payload = await response.json()
+    assert.equal(response.status, 201)
+    assert.equal(payload.storage, 'supabase')
+    assert.equal(payload.notificationSent, true)
+    assert.equal(calls.length, 2)
+
+    const databaseCall = calls.find(call => call.url.endsWith('/rest/v1/haven_inquiries'))
+    const emailCall = calls.find(call => call.url === 'https://api.resend.com/emails')
+    assert.ok(databaseCall)
+    assert.ok(emailCall)
+
+    const row = JSON.parse(databaseCall.options.body)
+    assert.equal(row.id, payload.referenceId)
+    assert.ok(row.created_at)
+    assert.equal(row.createdAt, undefined)
+    assert.equal(row.email, 'visitor@example.com')
+    assert.equal(databaseCall.options.headers.apikey, 'test-service-role-key')
+
+    const email = JSON.parse(emailCall.options.body)
+    assert.deepEqual(email.to, ['owner@example.com'])
+    assert.match(email.text, /visitor@example.com/)
+    assert.match(email.text, new RegExp(payload.referenceId))
+  }, productionEnv, fakeFetch)
+})
+
+test('Vercel returns a storage error rather than claiming a failed database write succeeded', async () => {
+  const fakeFetch = async () => new Response(null, { status: 500 })
+  await withConfiguredVercelServer(async base => {
+    const response = await fetch(base + '/api/inquiries', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Test Visitor',
+        email: 'visitor@example.com',
+        interest: 'Property details'
+      })
+    })
+    assert.equal(response.status, 502)
+    assert.match((await response.json()).message, /secure database/)
+  }, productionEnv, fakeFetch)
+})
