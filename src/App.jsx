@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BedDouble, Check, ChevronDown,
-  ChevronLeft, ChevronRight, Expand, Home, Instagram, Mail, MapPin, Menu, Moon,
-  MoveUpRight, Play, Plus, Ruler, Sun, Waves, X
+  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BedDouble, Check, Expand,
+  Home, Mail, MapPin, Menu, Moon, Play, Plus, Ruler, Sun, Waves, X, Phone
 } from 'lucide-react'
+import VillaExperience from './components/VillaExperience'
+import { siteConfig, whatsappUrl } from './config/site'
 
 const A = '/images/'
 const scenes = [
@@ -27,15 +28,16 @@ function Reveal({ children, className = '', delay = 0 }) {
 }
 
 function Brand() {
-  return <a className="brand" href="#home" aria-label="HAVEN home">
-    <span className="brand-symbol"><span/><span/><span/></span>
-    <span className="brand-type">HAVEN<small>PRIVATE RESIDENCE · GOA</small></span>
+  return <a className="brand" href="#home" aria-label={siteConfig.name + ' home'}>
+    {siteConfig.logoUrl
+      ? <img className="brand-client-logo" src={siteConfig.logoUrl} alt={siteConfig.name}/>
+      : <><span className="brand-symbol"><span/><span/><span/></span><span className="brand-type">{siteConfig.name}<small>PRIVATE RESIDENCE · {siteConfig.area.toUpperCase()}</small></span></>}
   </a>
 }
 
 function Header({ onEnquire }) {
   const [menu, setMenu] = useState(false)
-  const links = [['The villa', '#villa'], ['Interiors', '#interiors'], ['Experiences', '#experiences'], ['Gallery', '#gallery'], ['Location', '#location']]
+  const links = [['The villa', '#villa'], ['3D tour', '#3d-tour'], ['Interiors', '#interiors'], ['Experiences', '#experiences'], ['Gallery', '#gallery'], ['Location', '#location'], ['Contact', '#contact']]
   return <header className="header">
     <Brand/>
     <nav className={`nav ${menu ? 'nav-open' : ''}`}>
@@ -112,6 +114,8 @@ function App() {
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [notificationSent, setNotificationSent] = useState(null)
+  const enquiriesEnabled = import.meta.env.DEV || siteConfig.privacy.approved
   const [form, setForm] = useState({name:'', email:'', phone:'', interest:'Private viewing', message:'', website:''})
   const [pointer, setPointer] = useState({x:0,y:0})
   const heroRef = useRef(null)
@@ -141,6 +145,7 @@ function App() {
       })
       const result = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(result.message || 'We could not send your enquiry. Please try again.')
+      setNotificationSent(result.notificationSent === true)
       setSubmitted(true)
       setForm({name:'', email:'', phone:'', interest:'Private viewing', message:'', website:''})
     } catch (error) {
@@ -153,6 +158,7 @@ function App() {
     setEnquiryOpen(true)
     setSubmitted(false)
     setSubmitError('')
+    setNotificationSent(null)
   }
 
   useEffect(() => {
@@ -179,14 +185,14 @@ function App() {
         <img className="hero-image" src={`${A}villa-exterior.webp`} alt="HAVEN contemporary villa with pool, tropical garden and covered parking" fetchPriority="high"/>
       </motion.div>
       <div className="hero-vignette"/>
-      <div className="hero-topline"><span>EXCLUSIVE PRIVATE RESIDENCE</span><span>15°29' N &nbsp; 73°49' E</span></div>
+      <div className="hero-topline"><span>EXCLUSIVE PRIVATE RESIDENCE</span><span>{siteConfig.area.toUpperCase()} · LOCATION ON REQUEST</span></div>
       <div className="hero-copy">
         <motion.div className="hero-kicker" initial={{opacity:0, y:16}} animate={{opacity:1,y:0}} transition={{delay:.2}}>A PRIVATE SANCTUARY <span/></motion.div>
         <motion.h1 initial={{opacity:0, y:24}} animate={{opacity:1,y:0}} transition={{delay:.32,duration:.9}}>A quieter kind<br/>of <em>extraordinary.</em></motion.h1>
         <motion.p initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:.48}}>Contemporary architecture, natural textures and open-air living — composed around the calm of Goa.</motion.p>
         <motion.div className="hero-actions" initial={{opacity:0,y:15}} animate={{opacity:1,y:0}} transition={{delay:.62}}>
-          <a className="btn-primary" href="#villa">DISCOVER THE VILLA <ArrowUpRight size={15}/></a>
-          <button className="btn-play" onClick={()=>setTourVideo('orbit')}><span><Play size={12} fill="currentColor"/></span> WATCH 360° ORBIT</button>
+          <a className="btn-primary" href="#3d-tour">EXPLORE INTERACTIVE 3D <ArrowUpRight size={15}/></a>
+          <button className="btn-play" onClick={()=>setTourVideo('film')}><span><Play size={12} fill="currentColor"/></span> WATCH PROPERTY FILM</button>
         </motion.div>
       </div>
       <div className="hero-aside"><div className="aside-line"/><span>ARCHITECTURE IN HARMONY WITH NATURE</span></div>
@@ -198,8 +204,18 @@ function App() {
       <div className="hero-bottom">
         <div className="hero-index"><b>01</b><span/><small>05</small></div>
         <div className="hero-scroll">SCROLL TO DISCOVER <ArrowDown size={14}/></div>
-        <div className="hero-location"><MapPin size={13}/> GOA, INDIA</div>
+        <div className="hero-location"><MapPin size={13}/> {siteConfig.area.toUpperCase()}</div>
       </div>
+    </section>
+
+    <section className="villa-3d-section section-shell" id="3d-tour">
+      <Reveal className="section-label"><span>01</span> INTERACTIVE ARCHITECTURAL STUDY</Reveal>
+      <div className="villa-3d-heading">
+        <Reveal><h2>Explore the form.<br/><em>Find your perspective.</em></h2></Reveal>
+        <Reveal delay={.12}><p>Rotate the conceptual villa, zoom into the massing and switch the lighting mood. This procedural 3D study is an interactive design visualisation, not a measured survey or verified as-built model.</p></Reveal>
+      </div>
+      <VillaExperience/>
+      <p className="villa-3d-disclosure">CONCEPT MODEL · FINAL DIMENSIONS, MATERIALS AND LAYOUT REQUIRE OWNER / ARCHITECT APPROVAL</p>
     </section>
 
     <section className="intro section-shell" id="villa">
@@ -209,10 +225,12 @@ function App() {
         <Reveal delay={.12} className="intro-text"><p>HAVEN is imagined as a private retreat where clean architectural lines meet the softness of the landscape. Expansive glazing draws the garden inward; natural stone and warm timber bring a sense of permanence and calm.</p><div className="intro-actions"><a className="under-link" href="#interiors">EXPLORE THE SPACES <ArrowUpRight size={14}/></a><button className="under-link under-button" onClick={()=>setTourVideo('film')}>WATCH PROPERTY FILM <Play size={12}/></button></div></Reveal>
       </div>
       <Reveal className="spec-strip" delay={.08}>
-        <div><BedDouble/><strong>04</strong><span>BEDROOMS</span></div>
-        <div><Waves/><strong>01</strong><span>PRIVATE POOL</span></div>
-        <div><Ruler/><strong>5,200</strong><span>BUILT-UP SQ. FT.</span></div>
-        <div><Home/><strong>02</strong><span>LEVELS</span></div>
+        {siteConfig.specifications.length
+          ? siteConfig.specifications.map((item, index) => {
+              const SpecIcon = [BedDouble, Waves, Ruler, Home][index]
+              return <div key={item.label}><SpecIcon/><strong>{item.value}</strong><span>{item.label}</span></div>
+            })
+          : <p className="spec-pending">Final residence specifications will be published after verification by the property owner.</p>}
       </Reveal>
     </section>
 
@@ -272,8 +290,12 @@ function App() {
     <section className="location-section section-shell" id="location">
       <Reveal className="section-label"><span>05</span> THE SETTING</Reveal>
       <div className="location-grid">
-        <Reveal><span className="eyebrow">GOA, INDIA</span><h2>Rooted in nature.<br/><em>Made for living.</em></h2></Reveal>
-        <Reveal delay={.12}><p>Set within a lush tropical environment, HAVEN is envisioned as a calm escape with a strong connection to its surroundings. The location details and travel information can be tailored to the final property.</p><span className="location-coord"><MapPin size={14}/> GOA, INDIA <i/> 15°29' N · 73°49' E</span></Reveal>
+        <Reveal><span className="eyebrow">{siteConfig.area.toUpperCase()}</span><h2>Rooted in nature.<br/><em>Made for living.</em></h2></Reveal>
+        <Reveal delay={.12}>
+          <p>{siteConfig.address ? siteConfig.address : 'The exact property address is being confirmed with the owner and will be shared once approved.'}</p>
+          <span className="location-coord"><MapPin size={14}/> {siteConfig.area.toUpperCase()} <i/> {siteConfig.address ? 'PROPERTY ADDRESS CONFIRMED' : 'EXACT LOCATION ON REQUEST'}</span>
+          {siteConfig.mapUrl && <a className="under-link location-map-link" href={siteConfig.mapUrl} target="_blank" rel="noopener noreferrer">OPEN APPROVED MAP <ArrowUpRight size={14}/></a>}
+        </Reveal>
       </div>
     </section>
 
@@ -281,14 +303,40 @@ function App() {
       <div className="contact-image"><img src={`${A}villa-exterior.webp`} alt="HAVEN villa exterior at dusk" loading="lazy"/></div>
       <div className="contact-shade"/>
       <div className="contact-inner">
-        <Reveal><span className="eyebrow light">A PRIVATE VIEWING</span><h2>Some places<br/>are felt <em>instantly.</em></h2><p>Begin a conversation with our residence team and discover the HAVEN experience.</p><button className="btn-light" onClick={jumpToEnquiry}>REQUEST A PRIVATE VIEWING <ArrowUpRight size={15}/></button></Reveal>
+        <Reveal>
+          <span className="eyebrow light">A PRIVATE VIEWING</span>
+          <h2>Some places<br/>are felt <em>instantly.</em></h2>
+          <p>Begin a conversation with our residence team and discover the HAVEN experience.</p>
+          <button className="btn-light" onClick={jumpToEnquiry}>REQUEST A PRIVATE VIEWING <ArrowUpRight size={15}/></button>
+          <div className="contact-methods">
+            {siteConfig.contact.email && <a href={'mailto:' + siteConfig.contact.email}><Mail size={15}/>{siteConfig.contact.email}</a>}
+            {siteConfig.contact.phone && <a href={'tel:' + siteConfig.contact.phone}><Phone size={15}/>{siteConfig.contact.phone}</a>}
+            {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">WHATSAPP <ArrowUpRight size={14}/></a>}
+            {siteConfig.contact.instagram && <a href={siteConfig.contact.instagram} target="_blank" rel="noopener noreferrer">INSTAGRAM <ArrowUpRight size={14}/></a>}
+            {!siteConfig.contact.email && !siteConfig.contact.phone && !whatsappUrl && !siteConfig.contact.instagram &&
+              <span>Official sales contact details will appear here after the client supplies and approves them.</span>}
+          </div>
+        </Reveal>
+      </div>
+    </section>
+
+    <section className="privacy-section section-shell" id="privacy">
+      <Reveal className="section-label"><span>06</span> PRIVACY & ENQUIRIES</Reveal>
+      <div className="privacy-grid">
+        <div><h2>Your details,<br/><em>handled with care.</em></h2><p>Information entered in the viewing form is used to respond to your enquiry. Please do not include sensitive personal information.</p></div>
+        <div className="privacy-details">
+          <p><strong>Website operator</strong><span>{siteConfig.privacy.controller || 'To be supplied by the property owner before launch'}</span></p>
+          <p><strong>Privacy contact</strong><span>{siteConfig.privacy.contactEmail || 'To be supplied and verified before launch'}</span></p>
+          <p><strong>Data retention</strong><span>{siteConfig.privacy.retention || 'Retention period to be approved by the operator'}</span></p>
+          <small>This privacy information must be reviewed and approved by the website operator before production enquiries are enabled.</small>
+        </div>
       </div>
     </section>
 
     <footer className="footer">
       <Brand/>
       <span>DESIGNED FOR A MORE CONSIDERED WAY OF LIVING.</span>
-      <a href="#home">BACK TO TOP ↑</a>
+      <div className="footer-links"><a href="#privacy">PRIVACY</a><a href="#contact">CONTACT</a><a href="#home">BACK TO TOP ↑</a></div>
       <small>© 2026 HAVEN RESIDENCE CONCEPT. ALL RIGHTS RESERVED.</small>
     </footer>
 
@@ -296,7 +344,7 @@ function App() {
       {enquiryOpen && <motion.div className="modal-backdrop enquiry-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>setEnquiryOpen(false)}>
         <motion.div className="enquiry-modal" role="dialog" aria-modal="true" aria-labelledby="enquiry-title" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} exit={{opacity:0,y:12}} onClick={e=>e.stopPropagation()}>
           <button className="modal-close" onClick={()=>setEnquiryOpen(false)}><X/></button>
-          {submitted ? <div className="form-success" role="status" aria-live="polite"><span><Check/></span><div className="eyebrow">MESSAGE RECEIVED</div><h2>Thank you.</h2><p>Your enquiry has been received. The HAVEN team can now follow up using its private enquiry records.</p><button className="btn-primary" onClick={()=>setEnquiryOpen(false)}>CLOSE <ArrowRight size={14}/></button></div> :
+          {submitted ? <div className="form-success" role="status" aria-live="polite"><span><Check/></span><div className="eyebrow">MESSAGE RECEIVED</div><h2>Thank you.</h2><p>Your enquiry has been securely recorded.</p>{notificationSent === false && <p className="form-error">The enquiry was saved, but the team notification could not be confirmed. Please use the published contact details to follow up.</p>}<button className="btn-primary" onClick={()=>setEnquiryOpen(false)}>CLOSE <ArrowRight size={14}/></button></div> :
             <><div className="eyebrow">CONNECT WITH HAVEN</div><h2 id="enquiry-title">Request a<br/><em>private viewing.</em></h2><p className="form-intro">Share a few details and our residence team will be in touch.</p>
               <form onSubmit={submitForm}>
                 <label className="honeypot-field" aria-hidden="true">Leave this field empty<input name="website" value={form.website} onChange={changeForm} tabIndex="-1" autoComplete="off"/></label>
@@ -305,8 +353,9 @@ function App() {
                 <label>INTEREST<select name="interest" value={form.interest} onChange={changeForm}><option>Private viewing</option><option>Property details</option><option>Architecture and design</option><option>Other enquiry</option></select></label>
                 <label>MESSAGE<textarea name="message" rows="3" value={form.message} onChange={changeForm} placeholder="Tell us a little about your enquiry"/></label>
                 {submitError && <p className="form-error" role="alert">{submitError}</p>}
-                <button className="btn-primary form-submit" type="submit" disabled={submitting}>{submitting ? 'SENDING…' : 'SEND ENQUIRY'} <ArrowUpRight size={15}/></button>
-                <small className="form-legal">Your enquiry is stored securely for the HAVEN team to follow up.</small>
+                {!enquiriesEnabled && <p className="form-error" role="status">Enquiries are temporarily disabled until the client-approved privacy notice and production data service are configured.</p>}
+                <button className="btn-primary form-submit" type="submit" disabled={submitting || !enquiriesEnabled}>{submitting ? 'SENDING…' : 'SEND ENQUIRY'} <ArrowUpRight size={15}/></button>
+                <small className="form-legal">By submitting, you ask the HAVEN operator to use these details to respond to your enquiry. See the <a href="#privacy" onClick={() => setEnquiryOpen(false)}>privacy information</a>. Do not include sensitive personal information.</small>
               </form>
             </>}
         </motion.div>
