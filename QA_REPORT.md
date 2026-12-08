@@ -22,7 +22,7 @@
 
 ## Latest automated verification
 
-[Security hardening workflow run #48110656099](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48110048802)
+[Security hardening workflow run #48110656099](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48110656099)
 
 - Dependency installation from lockfile: PASS
 - npm audit: **0 vulnerabilities reported**
