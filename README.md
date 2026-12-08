@@ -41,7 +41,7 @@ The production server serves the built frontend and API on port 3000 (or `PORT` 
 
 The API stores enquiries on the server; it does not send email or integrate with a CRM. Use a dedicated persistent private volume for `DATA_DIR`, outside the public `dist` directory. The application sets the directory to mode `0700` and the enquiry file to `0600` on supported POSIX hosts. Back up the data securely, restrict host/operator access, set a retention/deletion period, and display a client-approved privacy notice before collecting real customer information.
 
-If the application is behind a reverse proxy, configure `TRUST_PROXY_HOPS` to the exact number of trusted proxy hops (1–5). Do not use unrestricted proxy trust. The proxy must prevent direct public access to the application port and must set/replace forwarded headers correctly.
+If the application is behind a reverse proxy, configure `TRUST_PROXY_HOPS` to the exact number of trusted proxy hops (1–5). Do not use unrestricted proxy trust. The proxy must preserve the original Host header, prevent direct public access to the application port, and replace forwarded headers so clients cannot supply trusted proxy values.
 
 ## Security and dependency maintenance
 
