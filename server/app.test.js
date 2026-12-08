@@ -206,3 +206,22 @@ test('Vercel readiness rejects an approval flag without a complete privacy polic
     throw new Error('External services must not be called for an incomplete privacy configuration.')
   })
 })
+
+
+test('Vercel readiness rejects unsafe database URLs and invalid notification addresses', async () => {
+  const invalidEnv = {
+    ...productionEnv,
+    SUPABASE_URL: 'http://haven-test.supabase.co',
+    ENQUIRY_TO_EMAIL: 'not-an-email'
+  }
+  await withConfiguredVercelServer(async base => {
+    const response = await fetch(base + '/api/health')
+    assert.equal(response.status, 503)
+    const payload = await response.json()
+    assert.equal(payload.readiness.persistentStorage, false)
+    assert.equal(payload.readiness.emailNotifications, false)
+    assert.equal(payload.readiness.privacyNoticeApproved, true)
+  }, invalidEnv, async () => {
+    throw new Error('External services must not be called with invalid production settings.')
+  })
+})
