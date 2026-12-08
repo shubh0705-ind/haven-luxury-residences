@@ -2,9 +2,9 @@
 
 **Review date:** 2026-12-09  
 **Repository:** `shubh0705-ind/haven-luxury-residences`  
-**Working branch:** `phase1-scope-completion`  
-**Latest verified implementation commit:** `a90a13dc057a2dee6c0f46ecc21557bc93c8f765`  
-**Verification type:** Source review and GitHub Actions CI run `48145301596`. No live Vercel deployment or real-browser visual test has been performed.
+**Merged branch:** `main`  
+**Latest merged implementation commit:** `81d332c1312d8b5e3da8c72004526bd28f43b5cc`  
+**Verification type:** Source review and post-merge GitHub Actions CI run `48146057939`. No live Vercel deployment or real-browser visual test has been performed.
 
 ## Executive result
 
@@ -82,7 +82,7 @@ The current Express rate limiter is instance-local. Configure a shared Vercel Fi
 
 ## 5. Verification evidence and outstanding QA
 
-Latest verified implementation run: [HAVEN CI #124](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48145301596), for commit `a90a13dc057a2dee6c0f46ecc21557bc93c8f765`.
+Latest merged implementation run: [HAVEN CI #133](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48146057939), for commit `81d332c1312d8b5e3da8c72004526bd28f43b5cc`.
 
 - `npm ci`: passed
 - `npm audit --audit-level=high`: **0 vulnerabilities reported**
