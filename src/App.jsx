@@ -41,12 +41,12 @@ function Header({ onEnquire }) {
   const links = [['The villa', '#villa'], ['3D tour', '#3d-tour'], ['Interiors', '#interiors'], ['Experiences', '#experiences'], ['Gallery', '#gallery'], ['Location', '#location'], ['Contact', '#contact']]
   return <header className="header">
     <Brand/>
-    <nav className={`nav ${menu ? 'nav-open' : ''}`}>
+    <nav id="primary-navigation" className={`nav ${menu ? 'nav-open' : ''}`}>
       {links.map(([label, href]) => <a key={href} href={href} onClick={() => setMenu(false)}>{label}</a>)}
       <button className="nav-mobile-enquire" onClick={() => {setMenu(false); onEnquire()}}>Enquire <ArrowUpRight size={15}/></button>
     </nav>
     <button className="header-enquire" onClick={onEnquire}>ENQUIRE NOW <ArrowUpRight size={14}/></button>
-    <button className="menu-toggle" onClick={() => setMenu(!menu)} aria-label="Toggle navigation">{menu ? <X/> : <Menu/>}</button>
+    <button className="menu-toggle" onClick={() => setMenu(!menu)} aria-label="Toggle navigation" aria-expanded={menu} aria-controls="primary-navigation">{menu ? <X/> : <Menu/>}</button>
   </header>
 }
 
@@ -116,7 +116,7 @@ function App() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [notificationSent, setNotificationSent] = useState(null)
-  const enquiriesEnabled = import.meta.env.DEV || siteConfig.privacy.approved
+  const [enquiriesEnabled, setEnquiriesEnabled] = useState(Boolean(import.meta.env.DEV))
   const [form, setForm] = useState({name:'', email:'', phone:'', interest:'Private viewing', message:'', website:''})
   const [pointer, setPointer] = useState({x:0,y:0})
   const heroRef = useRef(null)
@@ -173,6 +173,71 @@ function App() {
     }
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [selected, tourVideo, enquiryOpen])
+
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      setEnquiriesEnabled(true)
+      return undefined
+    }
+
+    let active = true
+    fetch('/api/health', { headers: { Accept: 'application/json' } })
+      .then(async response => {
+        const result = await response.json().catch(() => ({}))
+        if (!response.ok || result.status !== 'ok') {
+          throw new Error('The enquiry service is not ready.')
+        }
+        if (active) setEnquiriesEnabled(true)
+      })
+      .catch(() => {
+        if (active) setEnquiriesEnabled(false)
+      })
+
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
+    if (!selected && !tourVideo && !enquiryOpen) return undefined
+
+    const dialog = document.querySelector('.modal-backdrop [role="dialog"]')
+    if (!dialog) return undefined
+
+    const previouslyFocused = document.activeElement
+    const previousOverflow = document.body.style.overflow
+    const selector = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    const focusable = () => Array.from(dialog.querySelectorAll(selector)).filter(element => !element.hasAttribute('hidden'))
+    const elements = focusable()
+    ;(elements[0] || dialog).focus()
+    document.body.style.overflow = 'hidden'
+
+    const trapTab = event => {
+      if (event.key !== 'Tab') return
+      const items = focusable()
+      if (!items.length) {
+        event.preventDefault()
+        dialog.focus()
+        return
+      }
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    dialog.addEventListener('keydown', trapTab)
+    return () => {
+      dialog.removeEventListener('keydown', trapTab)
+      document.body.style.overflow = previousOverflow
+      if (previouslyFocused instanceof HTMLElement && document.contains(previouslyFocused)) {
+        previouslyFocused.focus()
+      }
+    }
   }, [selected, tourVideo, enquiryOpen])
 
   return <main className={night ? 'site night-mode' : 'site'}>
@@ -344,7 +409,7 @@ function App() {
     <AnimatePresence>
       {enquiryOpen && <motion.div className="modal-backdrop enquiry-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>setEnquiryOpen(false)}>
         <motion.div className="enquiry-modal" role="dialog" aria-modal="true" aria-labelledby="enquiry-title" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} exit={{opacity:0,y:12}} onClick={e=>e.stopPropagation()}>
-          <button className="modal-close" onClick={()=>setEnquiryOpen(false)}><X/></button>
+          <button className="modal-close" onClick={()=>setEnquiryOpen(false)} aria-label="Close enquiry form"><X/></button>
           {submitted ? <div className="form-success" role="status" aria-live="polite"><span><Check/></span><div className="eyebrow">MESSAGE RECEIVED</div><h2>Thank you.</h2><p>Your enquiry has been securely recorded.</p>{notificationSent === false && <p className="form-error">The enquiry was saved, but the team notification could not be confirmed. Please use the published contact details to follow up.</p>}<button className="btn-primary" onClick={()=>setEnquiryOpen(false)}>CLOSE <ArrowRight size={14}/></button></div> :
             <><div className="eyebrow">CONNECT WITH HAVEN</div><h2 id="enquiry-title">Request a<br/><em>private viewing.</em></h2><p className="form-intro">Share a few details so the property representative can follow up.</p>
               <form onSubmit={submitForm}>
