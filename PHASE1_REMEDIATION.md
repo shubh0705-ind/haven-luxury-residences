@@ -3,8 +3,8 @@
 **Review date:** 2026-12-09  
 **Repository:** `shubh0705-ind/haven-luxury-residences`  
 **Working branch:** `phase1-scope-completion`  
-**Latest verified implementation commit:** `0efadd3b60d04f82b527677027ee9966eb97e114`  
-**Verification type:** Source review and GitHub Actions CI run `48144576292`. A subsequent documentation-only head revision also passed run `48144844479`. No live Vercel deployment or real-browser visual test has been performed.
+**Latest verified implementation commit:** `a90a13dc057a2dee6c0f46ecc21557bc93c8f765`  
+**Verification type:** Source review and GitHub Actions CI run `48145301596`. No live Vercel deployment or real-browser visual test has been performed.
 
 ## Executive result
 
@@ -82,11 +82,11 @@ The current Express rate limiter is instance-local. Configure a shared Vercel Fi
 
 ## 5. Verification evidence and outstanding QA
 
-Latest verified implementation run: [HAVEN CI #105](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48144576292), for commit `0efadd3b60d04f82b527677027ee9966eb97e114`. The subsequent documentation/report rename commit passed [HAVEN CI #109](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48144844479).
+Latest verified implementation run: [HAVEN CI #124](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48145301596), for commit `a90a13dc057a2dee6c0f46ecc21557bc93c8f765`.
 
 - `npm ci`: passed
 - `npm audit --audit-level=high`: **0 vulnerabilities reported**
-- `npm test`: **18 passed, 0 failed**
+- `npm test`: **19 passed, 0 failed**
 - `npm run build`: passed
 - Build output shows the initial app bundle at approximately **296.68 kB (95.39 kB gzip)** and the deferred 3D chunk at approximately **556.67 kB (139.04 kB gzip)**. The 3D chunk is dynamically loaded as the user approaches the 3D section; Vite still prints its default 500 kB chunk-size warning for that deferred chunk.
 
