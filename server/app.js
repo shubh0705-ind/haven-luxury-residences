@@ -57,6 +57,29 @@ function isSameOriginRequest(req) {
   }
 }
 
+function isValidEmail(value) {
+  return typeof value === 'string' && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(value.trim())
+}
+
+function emailFromHeader(value) {
+  const match = typeof value === 'string' ? value.match(/<([^<>]+)>/) : null
+  return match ? match[1].trim() : (typeof value === 'string' ? value.trim() : '')
+}
+
+function isValidHttpsBaseUrl(value) {
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'https:' &&
+      !parsed.username &&
+      !parsed.password &&
+      !parsed.search &&
+      !parsed.hash &&
+      (parsed.pathname === '/' || parsed.pathname === '')
+  } catch {
+    return false
+  }
+}
+
 export function createApp({
   dataDirectory = process.env.DATA_DIR || path.resolve('data'),
   serveStatic = false,
@@ -83,8 +106,10 @@ export function createApp({
     validPrivacyPolicyUrl = false
   }
 
-  const hasPersistentDatabase = Boolean(supabaseUrl && supabaseServiceKey)
-  const hasEmailNotifications = Boolean(resendApiKey && enquiryToEmail && enquiryFromEmail)
+  const hasPersistentDatabase = Boolean(isValidHttpsBaseUrl(supabaseUrl) && supabaseServiceKey)
+  const hasEmailNotifications = Boolean(
+    resendApiKey && isValidEmail(enquiryToEmail) && isValidEmail(emailFromHeader(enquiryFromEmail))
+  )
   const hasApprovedPrivacyNotice = Boolean(
     privacyNoticeApproved && validPrivacyPolicyUrl && privacyController &&
     /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(privacyContactEmail) && dataRetentionPeriod
@@ -112,7 +137,8 @@ export function createApp({
           'Content-Type': 'application/json',
           Prefer: 'return=minimal'
         },
-        body: JSON.stringify(databaseRecord)
+        body: JSON.stringify(databaseRecord),
+        signal: AbortSignal.timeout(8000)
       })
       if (!response.ok) {
         const error = new Error('Persistent enquiry storage rejected the record.')
@@ -171,7 +197,8 @@ export function createApp({
           to: [enquiryToEmail],
           subject: 'New HAVEN private residence enquiry',
           text
-        })
+        }),
+        signal: AbortSignal.timeout(8000)
       })
       return response.ok
     } catch {
