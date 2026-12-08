@@ -3,7 +3,8 @@
 **Review date:** 2026-12-09  
 **Repository:** `shubh0705-ind/haven-luxury-residences`  
 **Working branch:** `phase1-scope-completion`  
-**Verification type:** Source review, API tests and GitHub Actions CI. Live Vercel deployment and real-browser visual tests have not been performed.
+**Latest verified commit:** `4020ced47833cd24c05fcf55af0be6b434038b36`  
+**Verification type:** Source review and GitHub Actions CI run `48144119938`. No live Vercel deployment or real-browser visual test has been performed.
 
 ## Executive result
 
@@ -81,11 +82,13 @@ The current Express rate limiter is instance-local. Configure a shared Vercel Fi
 
 ## 5. Verification evidence and outstanding QA
 
-Automated checks to run for this remediation branch:
-- `npm ci`
-- `npm audit --audit-level=high`
-- `npm test` including local API privacy/storage/security checks and Vercel Supabase/Resend integration tests
-- `npm run build`
+Latest verified GitHub Actions run: [HAVEN CI #100](https://github.com/shubh0705-ind/haven-luxury-residences/actions/runs/48144119938), for commit `4020ced47833cd24c05fcf55af0be6b434038b36`.
+
+- `npm ci`: passed
+- `npm audit --audit-level=high`: **0 vulnerabilities reported**
+- `npm test`: **18 passed, 0 failed**
+- `npm run build`: passed
+- Build output shows the initial app bundle at approximately **296.68 kB (95.39 kB gzip)** and the deferred 3D chunk at approximately **556.67 kB (139.04 kB gzip)**. The 3D chunk is dynamically loaded as the user approaches the 3D section; Vite still prints its default 500 kB chunk-size warning for that deferred chunk.
 
 A passing CI run only proves those code paths and bundle build. It does not replace:
 - Browser E2E tests in desktop and mobile Chrome/Safari.
