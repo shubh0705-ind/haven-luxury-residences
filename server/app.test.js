@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { createApp } from './app.js'
@@ -26,7 +26,7 @@ test('health endpoint reports the API as ready', async () => {
   })
 })
 
-test('valid enquiry is persisted and returns a reference ID', async () => {
+test('valid enquiry is persisted with private filesystem permissions', async () => {
   await withServer(async (base, dataDirectory) => {
     const response = await fetch(base + '/api/inquiries', {
       method: 'POST',
@@ -46,6 +46,11 @@ test('valid enquiry is persisted and returns a reference ID', async () => {
     const record = JSON.parse(stored.trim())
     assert.equal(record.id, payload.referenceId)
     assert.equal(record.email, 'visitor@example.com')
+
+    const directoryInfo = await stat(dataDirectory)
+    const fileInfo = await stat(path.join(dataDirectory, 'inquiries.jsonl'))
+    assert.equal(directoryInfo.mode & 0o777, 0o700)
+    assert.equal(fileInfo.mode & 0o777, 0o600)
   })
 })
 
