@@ -67,6 +67,8 @@ The Express in-memory rate limit is process/instance-local. Configure a shared e
 - Vite dev/preview servers bind to loopback.
 - Security controls reduce risk but do not replace deployed-domain testing, backups, access governance, monitoring or periodic penetration testing.
 
+See [PHASE1_REMEDIATION.md](./PHASE1_REMEDIATION.md) for the current remediation evidence and release blockers.
+
 ## Phase 1 client approval items
 
 The following cannot be fabricated or fully closed by code changes:
