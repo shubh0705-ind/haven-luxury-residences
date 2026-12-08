@@ -48,10 +48,16 @@ function Header({ onEnquire }) {
 }
 
 function PhotoFrame({ src, alt, className = '', onClick, priority = false }) {
-  return <div className={`photo-frame ${className}`} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined}>
+  const Element = onClick ? 'button' : 'div'
+  return <Element
+    className={`photo-frame ${className}`}
+    onClick={onClick}
+    type={onClick ? 'button' : undefined}
+    aria-label={onClick ? alt : undefined}
+  >
     <img src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'}/>
     <span className="photo-grain"/>
-  </div>
+  </Element>
 }
 
 function SceneModal({ scene, onClose, onNext, onPrev }) {
@@ -59,7 +65,7 @@ function SceneModal({ scene, onClose, onNext, onPrev }) {
   const index = scenes.findIndex(s => s.id === scene.id)
   return <AnimatePresence>
     <motion.div className="modal-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={onClose}>
-      <motion.div className="scene-modal" initial={{opacity:0, scale:.97, y:18}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:.98,y:10}} onClick={e=>e.stopPropagation()}>
+      <motion.div className="scene-modal" role="dialog" aria-modal="true" aria-label={`${scene.label} gallery view`} initial={{opacity:0, scale:.97, y:18}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:.98,y:10}} onClick={e=>e.stopPropagation()}>
         <button className="modal-close" onClick={onClose} aria-label="Close gallery"><X/></button>
         <div className="modal-image"><img src={scene.image} alt={scene.label}/><div className="modal-image-shade"/></div>
         <div className="modal-copy">
@@ -86,7 +92,7 @@ function TourVideoModal({ mode, onClose }) {
     : 'A cinematic sequence through the exterior, living room, kitchen, master suite and pool garden.'
   return <AnimatePresence>
     {mode && <motion.div className="modal-backdrop tour-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={onClose}>
-      <motion.div className="tour-modal" initial={{opacity:0, y:18, scale:.985}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:12,scale:.985}} onClick={e=>e.stopPropagation()}>
+      <motion.div className="tour-modal" role="dialog" aria-modal="true" aria-label={title} initial={{opacity:0, y:18, scale:.985}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:12,scale:.985}} onClick={e=>e.stopPropagation()}>
         <div className="tour-modal-top">
           <div><span className="eyebrow">HAVEN / IMMERSIVE VISUALIZATION</span><h2>{title}</h2><p>{sub}</p></div>
           <button className="modal-close" onClick={onClose} aria-label="Close video tour"><X/></button>
@@ -104,7 +110,9 @@ function App() {
   const [tourVideo, setTourVideo] = useState(null)
   const [enquiryOpen, setEnquiryOpen] = useState(false)
   const [submitted, setSubmitted] = useState(false)
-  const [form, setForm] = useState({name:'', email:'', phone:'', interest:'Private viewing', message:''})
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [form, setForm] = useState({name:'', email:'', phone:'', interest:'Private viewing', message:'', website:''})
   const [pointer, setPointer] = useState({x:0,y:0})
   const heroRef = useRef(null)
   const reduce = useReducedMotion()
@@ -121,8 +129,44 @@ function App() {
     setPointer({x: (e.clientX - r.left) / r.width - .5, y: (e.clientY - r.top) / r.height - .5})
   }
   const changeForm = e => setForm({...form, [e.target.name]: e.target.value})
-  const submitForm = e => { e.preventDefault(); setSubmitted(true) }
-  const jumpToEnquiry = () => { setEnquiryOpen(true); setSubmitted(false) }
+  const submitForm = async e => {
+    e.preventDefault()
+    setSubmitting(true)
+    setSubmitError('')
+    try {
+      const response = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form)
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.message || 'We could not send your enquiry. Please try again.')
+      setSubmitted(true)
+      setForm({name:'', email:'', phone:'', interest:'Private viewing', message:'', website:''})
+    } catch (error) {
+      setSubmitError(error.message || 'A network error occurred. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+  const jumpToEnquiry = () => {
+    setEnquiryOpen(true)
+    setSubmitted(false)
+    setSubmitError('')
+  }
+
+  useEffect(() => {
+    if (!selected && !tourVideo && !enquiryOpen) return
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') {
+        setSelected(null)
+        setTourVideo(null)
+        setEnquiryOpen(false)
+      }
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [selected, tourVideo, enquiryOpen])
 
   return <main className={night ? 'site night-mode' : 'site'}>
     <Header onEnquire={jumpToEnquiry}/>
@@ -217,11 +261,11 @@ function App() {
       <Reveal className="section-label"><span>04</span> THE GALLERY</Reveal>
       <div className="gallery-header"><Reveal><h2>A closer look<br/>at <em>HAVEN.</em></h2></Reveal><Reveal delay={.1}><p>Explore the residence through a curated collection of spaces and details.</p></Reveal></div>
       <div className="gallery-grid">
-        <button className="gallery-tile gallery-large" onClick={()=>openScene(scenes[0])}><img src={scenes[0].image}/><span>01 / EXTERIOR <ArrowUpRight/></span></button>
-        <button className="gallery-tile" onClick={()=>openScene(scenes[1])}><img src={scenes[1].image}/><span>02 / LIVING <ArrowUpRight/></span></button>
-        <button className="gallery-tile" onClick={()=>openScene(scenes[2])}><img src={scenes[2].image}/><span>03 / KITCHEN <ArrowUpRight/></span></button>
-        <button className="gallery-tile" onClick={()=>openScene(scenes[3])}><img src={scenes[3].image}/><span>04 / MASTER SUITE <ArrowUpRight/></span></button>
-        <button className="gallery-tile" onClick={()=>openScene(scenes[4])}><img src={scenes[4].image}/><span>05 / POOL & GARDEN <ArrowUpRight/></span></button>
+        <button className="gallery-tile gallery-large" onClick={()=>openScene(scenes[0])} aria-label="Open exterior image"><img src={scenes[0].image} alt="HAVEN villa exterior"/><span>01 / EXTERIOR <ArrowUpRight/></span></button>
+        <button className="gallery-tile" onClick={()=>openScene(scenes[1])} aria-label="Open living room image"><img src={scenes[1].image} alt="HAVEN living room"/><span>02 / LIVING <ArrowUpRight/></span></button>
+        <button className="gallery-tile" onClick={()=>openScene(scenes[2])} aria-label="Open kitchen image"><img src={scenes[2].image} alt="HAVEN kitchen and dining"/><span>03 / KITCHEN <ArrowUpRight/></span></button>
+        <button className="gallery-tile" onClick={()=>openScene(scenes[3])} aria-label="Open master suite image"><img src={scenes[3].image} alt="HAVEN master suite"/><span>04 / MASTER SUITE <ArrowUpRight/></span></button>
+        <button className="gallery-tile" onClick={()=>openScene(scenes[4])} aria-label="Open pool and garden image"><img src={scenes[4].image} alt="HAVEN pool and tropical garden"/><span>05 / POOL & GARDEN <ArrowUpRight/></span></button>
       </div>
     </section>
 
@@ -250,17 +294,19 @@ function App() {
 
     <AnimatePresence>
       {enquiryOpen && <motion.div className="modal-backdrop enquiry-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>setEnquiryOpen(false)}>
-        <motion.div className="enquiry-modal" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} exit={{opacity:0,y:12}} onClick={e=>e.stopPropagation()}>
+        <motion.div className="enquiry-modal" role="dialog" aria-modal="true" aria-labelledby="enquiry-title" initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} exit={{opacity:0,y:12}} onClick={e=>e.stopPropagation()}>
           <button className="modal-close" onClick={()=>setEnquiryOpen(false)}><X/></button>
-          {submitted ? <div className="form-success"><span><Check/></span><div className="eyebrow">MESSAGE RECEIVED</div><h2>Thank you.</h2><p>Your enquiry has been captured in this demo interface. Connect a backend or CRM to receive real submissions.</p><button className="btn-primary" onClick={()=>setEnquiryOpen(false)}>CLOSE <ArrowRight size={14}/></button></div> :
-            <><div className="eyebrow">CONNECT WITH HAVEN</div><h2>Request a<br/><em>private viewing.</em></h2><p className="form-intro">Share a few details and our residence team will be in touch.</p>
+          {submitted ? <div className="form-success" role="status" aria-live="polite"><span><Check/></span><div className="eyebrow">MESSAGE RECEIVED</div><h2>Thank you.</h2><p>Your enquiry has been received. The HAVEN team can now follow up using its private enquiry records.</p><button className="btn-primary" onClick={()=>setEnquiryOpen(false)}>CLOSE <ArrowRight size={14}/></button></div> :
+            <><div className="eyebrow">CONNECT WITH HAVEN</div><h2 id="enquiry-title">Request a<br/><em>private viewing.</em></h2><p className="form-intro">Share a few details and our residence team will be in touch.</p>
               <form onSubmit={submitForm}>
+                <label className="honeypot-field" aria-hidden="true">Leave this field empty<input name="website" value={form.website} onChange={changeForm} tabIndex="-1" autoComplete="off"/></label>
                 <label>FULL NAME<input name="name" value={form.name} onChange={changeForm} placeholder="Your name" required/></label>
                 <div className="form-row"><label>EMAIL ADDRESS<input type="email" name="email" value={form.email} onChange={changeForm} placeholder="you@email.com" required/></label><label>PHONE<input name="phone" value={form.phone} onChange={changeForm} placeholder="+91"/></label></div>
                 <label>INTEREST<select name="interest" value={form.interest} onChange={changeForm}><option>Private viewing</option><option>Property details</option><option>Architecture and design</option><option>Other enquiry</option></select></label>
                 <label>MESSAGE<textarea name="message" rows="3" value={form.message} onChange={changeForm} placeholder="Tell us a little about your enquiry"/></label>
-                <button className="btn-primary form-submit" type="submit">SEND ENQUIRY <ArrowUpRight size={15}/></button>
-                <small className="form-legal">This demonstration form does not send data to a server.</small>
+                {submitError && <p className="form-error" role="alert">{submitError}</p>}
+                <button className="btn-primary form-submit" type="submit" disabled={submitting}>{submitting ? 'SENDING…' : 'SEND ENQUIRY'} <ArrowUpRight size={15}/></button>
+                <small className="form-legal">Your enquiry is stored securely for the HAVEN team to follow up.</small>
               </form>
             </>}
         </motion.div>
