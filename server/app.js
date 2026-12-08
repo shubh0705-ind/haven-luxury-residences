@@ -72,11 +72,25 @@ export function createApp({
   const enquiryToEmail = env.ENQUIRY_TO_EMAIL || ''
   const enquiryFromEmail = env.ENQUIRY_FROM_EMAIL || ''
   const privacyNoticeApproved = env.PRIVACY_NOTICE_APPROVED === 'true'
+  const privacyPolicyUrl = env.PRIVACY_POLICY_URL || ''
+  const privacyController = (env.PRIVACY_CONTROLLER || '').trim()
+  const privacyContactEmail = (env.PRIVACY_CONTACT_EMAIL || '').trim()
+  const dataRetentionPeriod = (env.DATA_RETENTION_PERIOD || '').trim()
+  let validPrivacyPolicyUrl = false
+  try {
+    validPrivacyPolicyUrl = new URL(privacyPolicyUrl).protocol === 'https:'
+  } catch {
+    validPrivacyPolicyUrl = false
+  }
 
   const hasPersistentDatabase = Boolean(supabaseUrl && supabaseServiceKey)
   const hasEmailNotifications = Boolean(resendApiKey && enquiryToEmail && enquiryFromEmail)
+  const hasApprovedPrivacyNotice = Boolean(
+    privacyNoticeApproved && validPrivacyPolicyUrl && privacyController &&
+    /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(privacyContactEmail) && dataRetentionPeriod
+  )
   const isProductionEnquiryReady = () => !runtime || (
-    hasPersistentDatabase && hasEmailNotifications && privacyNoticeApproved
+    hasPersistentDatabase && hasEmailNotifications && hasApprovedPrivacyNotice
   )
 
   async function persistInquiry(record) {
@@ -221,7 +235,7 @@ export function createApp({
         readiness: {
           persistentStorage: hasPersistentDatabase,
           emailNotifications: hasEmailNotifications,
-          privacyNoticeApproved
+          privacyNoticeApproved: hasApprovedPrivacyNotice
         }
       })
     }
