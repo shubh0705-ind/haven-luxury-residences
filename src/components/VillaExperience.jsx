@@ -150,6 +150,8 @@ export default function VillaExperience() {
       renderer.toneMappingExposure = 1.05
       renderer.domElement.setAttribute('aria-label', 'Interactive 3D concept model of a contemporary tropical villa')
       renderer.domElement.setAttribute('role', 'img')
+      renderer.domElement.tabIndex = 0
+      renderer.domElement.setAttribute('aria-describedby', 'villa-3d-keyboard-help')
       mount.appendChild(renderer.domElement)
 
       scene.add(new THREE.HemisphereLight('#f7efdd', '#59634f', 2.05))
@@ -177,7 +179,7 @@ export default function VillaExperience() {
       controls.maxPolarAngle = Math.PI * .48
       controls.autoRotate = autoRotate
       controls.autoRotateSpeed = .45
-      controls.listenToKeyEvents(window)
+      controls.listenToKeyEvents(renderer.domElement)
       controls.update()
 
       stateRef.current = { controls, renderer, scene, hemisphere, directional, frame: 0 }
@@ -258,6 +260,6 @@ export default function VillaExperience() {
       <button type="button" onClick={resetView} disabled={!ready || Boolean(error)}><RotateCcw size={15}/> RESET VIEW</button>
       <button type="button" onClick={() => setEvening(value => !value)} aria-pressed={evening} disabled={!ready || Boolean(error)}>{evening ? <Sun size={15}/> : <Moon size={15}/>} {evening ? 'DAYLIGHT' : 'EVENING'}</button>
     </div>
-    <p className="villa-3d-hint">DRAG TO ROTATE · SCROLL TO ZOOM · RIGHT-DRAG TO PAN</p>
+    <p className="villa-3d-hint" id="villa-3d-keyboard-help">DRAG TO ROTATE · SCROLL TO ZOOM · RIGHT-DRAG TO PAN · FOCUS THE VIEWER AND USE ARROW KEYS TO PAN</p>
   </div>
 }

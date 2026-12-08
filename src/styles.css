@@ -84,3 +84,5 @@
 
 .villa-3d-loading-shell{min-height:650px;display:grid;place-items:center;text-align:center;padding:28px;background:linear-gradient(135deg,#d9ded2,#e9e7de);color:#4c5f4d;font-size:10px;letter-spacing:.14em;line-height:1.9;text-transform:uppercase}
 @media(max-width:700px){.villa-3d-loading-shell{min-height:470px;padding:24px;font-size:8px}}
+
+.villa-3d-canvas canvas:focus-visible{outline:3px solid #8a987b!important;outline-offset:-5px}
