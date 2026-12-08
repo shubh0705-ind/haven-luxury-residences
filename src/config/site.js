@@ -18,6 +18,11 @@ function safeEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(candidate) ? candidate : ''
 }
 
+function safeAssetPath(value) {
+  const candidate = clean(value)
+  return candidate.startsWith('/') && !candidate.startsWith('//') ? candidate : ''
+}
+
 function safePhone(value) {
   return clean(value).replace(/[^\d+]/g, '').slice(0, 24)
 }
@@ -31,7 +36,7 @@ export const siteConfig = {
   area: clean(env.VITE_PROPERTY_AREA) || 'Goa, India',
   address: clean(env.VITE_PROPERTY_ADDRESS),
   mapUrl: safeExternalUrl(env.VITE_PROPERTY_MAP_URL),
-  logoUrl: safeExternalUrl(env.VITE_BRAND_LOGO_URL),
+  logoUrl: safeAssetPath(env.VITE_BRAND_LOGO_URL),
   contact: {
     email: safeEmail(env.VITE_CONTACT_EMAIL),
     phone: safePhone(env.VITE_CONTACT_PHONE),
