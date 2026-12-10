@@ -303,7 +303,17 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
   const [ready, setReady] = useState(false)
 
   useEffect(() => { nightRef.current = night }, [night])
-  useEffect(() => { progressRef.current = scrollProgress }, [scrollProgress])
+  useEffect(() => {
+    if (typeof scrollProgress === 'number') {
+      progressRef.current = scrollProgress
+      return undefined
+    }
+
+    progressRef.current = scrollProgress.get()
+    return scrollProgress.on('change', value => {
+      progressRef.current = value
+    })
+  }, [scrollProgress])
 
   useEffect(() => {
     const mount = mountRef.current
