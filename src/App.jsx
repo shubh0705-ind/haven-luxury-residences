@@ -72,7 +72,7 @@ function Brand() {
 
 function Header({ onEnquire }) {
   const [menu, setMenu] = useState(false)
-  const links = [['The villa', '#villa'], ['3D tour', '#3d-tour'], ['Interiors', '#interiors'], ['Experiences', '#experiences'], ['Gallery', '#gallery'], ['Location', '#location'], ['Contact', '#contact']]
+  const links = [['The villa', '#villa'], ['3D tour', '#3d-tour'], ['Interiors', '#interiors'], ['Experiences', '#experiences'], ['Location', '#location'], ['Contact', '#contact']]
   return <header className="header">
     <Brand/>
     <nav id="primary-navigation" className={`nav ${menu ? 'nav-open' : ''}`}>
@@ -126,13 +126,8 @@ function SceneModal({ scene, onClose, onNext, onPrev }) {
 }
 
 function TourVideoModal({ mode, onClose }) {
-  const videoRef = useRef(null)
-  const isOrbit = mode === 'orbit'
-  const source = isOrbit ? '/videos/haven-360-orbit-wide.mp4' : '/videos/haven-property-film.mp4'
-  const title = isOrbit ? 'The exterior, in motion.' : 'The HAVEN property film.'
-  const sub = isOrbit
-    ? 'A generated multi-view camera orbit around the villa exterior.'
-    : 'A cinematic sequence through the exterior, living room, kitchen, master suite and pool garden.'
+  const title = 'The HAVEN property film.'
+  const sub = 'A cinematic sequence through the exterior, living room, kitchen, master suite and pool garden.'
   return <AnimatePresence>
     {mode && <motion.div className="modal-backdrop tour-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={onClose}>
       <motion.div className="tour-modal" role="dialog" aria-modal="true" aria-label={title} initial={{opacity:0, y:18, scale:.985}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:12,scale:.985}} onClick={e=>e.stopPropagation()}>
@@ -140,8 +135,8 @@ function TourVideoModal({ mode, onClose }) {
           <div><span className="eyebrow">HAVEN / IMMERSIVE VISUALIZATION</span><h2>{title}</h2><p>{sub}</p></div>
           <button className="modal-close" onClick={onClose} aria-label="Close video tour"><X/></button>
         </div>
-        <video ref={videoRef} key={source} className="tour-player" src={source} poster="/images/villa-exterior.webp" controls autoPlay muted playsInline loop={isOrbit} preload="metadata" />
-        <div className="tour-modal-bottom"><span><i/> {isOrbit ? '360° ORBIT PREVIEW' : 'FULL PROPERTY FILM'}</span><span>AI-GENERATED ARCHITECTURAL CONCEPT VISUALS</span></div>
+        <video className="tour-player" src="/videos/haven-property-film.mp4" poster="/images/villa-exterior.webp" controls autoPlay muted playsInline preload="metadata" />
+        <div className="tour-modal-bottom"><span><i/> FULL PROPERTY FILM</span><span>AI-GENERATED ARCHITECTURAL CONCEPT VISUALS</span></div>
       </motion.div>
     </motion.div>}
   </AnimatePresence>
@@ -335,10 +330,6 @@ function App() {
           <div className="hero-scroll">SCROLL TO EXPLORE <ArrowDown size={14}/></div>
           <div className="hero-location"><MapPin size={13}/> {siteConfig.area.toUpperCase()}</div>
         </div>
-        <div className="hero-scene-caption" aria-hidden="true">
-          <span>{['THE RESIDENCE', 'MATERIAL & LIGHT', 'THE GARDEN EDGE'][heroChapter]}</span>
-          <span>SCROLL-DRIVEN ARCHITECTURAL STUDY</span>
-        </div>
       </div>
     </section>
 
@@ -356,7 +347,7 @@ function App() {
       <Reveal className="section-label"><span>01</span> THE RESIDENCE</Reveal>
       <div className="intro-grid">
         <Reveal><h2>Architecture that<br/>lets life <em>unfold.</em></h2></Reveal>
-        <Reveal delay={.12} className="intro-text"><p>HAVEN is imagined as a private retreat where clean architectural lines meet the softness of the landscape. Expansive glazing draws the garden inward; natural stone and warm timber bring a sense of permanence and calm.</p><div className="intro-actions"><a className="under-link" href="#interiors">EXPLORE THE SPACES <ArrowUpRight size={14}/></a><button className="under-link under-button" onClick={()=>setTourVideo('film')}>WATCH PROPERTY FILM <Play size={12}/></button></div></Reveal>
+        <Reveal delay={.12} className="intro-text"><p>HAVEN is imagined as a private retreat where clean architectural lines meet the softness of the landscape. Expansive glazing draws the garden inward; natural stone and warm timber bring a sense of permanence and calm.</p><div className="intro-actions"><a className="under-link" href="#interiors">EXPLORE THE SPACES <ArrowUpRight size={14}/></a></div></Reveal>
       </div>
       <Reveal className="spec-strip" delay={.08}>
         {siteConfig.specifications.length
@@ -368,10 +359,6 @@ function App() {
       </Reveal>
     </section>
 
-    <section className="residence-image-section">
-      <PhotoFrame src={`${A}villa-exterior.webp`} alt="Golden hour view of the HAVEN villa" className="wide-photo"/>
-      <div className="wide-caption"><span>THE EXTERIOR</span><span>01 / 05</span></div>
-    </section>
 
     <section className="interiors section-shell" id="interiors">
       <Reveal className="section-label"><span>02</span> THE INTERIORS</Reveal>
@@ -393,7 +380,7 @@ function App() {
         </Reveal>
       </div>
       <div className="room-grid">
-        {scenes.slice(2).map((s,i)=><Reveal key={s.id} className="room-card" delay={i*.08}>
+        {scenes.slice(2, 4).map((s,i)=><Reveal key={s.id} className="room-card" delay={i*.08}>
           <button className="room-photo" onClick={()=>openScene(s)}><img src={s.image} alt={s.label} loading="lazy"/><span><Plus size={17}/></span></button>
           <div className="room-caption"><span>0{i+2} — {s.category}</span><h3>{s.label}</h3></div>
         </Reveal>)}
@@ -404,25 +391,14 @@ function App() {
       <PhotoFrame src={`${A}pool-garden.webp`} alt="Tropical pool and garden at the villa" className="experience-photo"/>
       <div className="experience-overlay"/>
       <div className="experience-copy">
-        <Reveal><span className="eyebrow light">03 — OUTDOOR LIVING</span><h2>Stay close<br/>to <em>the outdoors.</em></h2><p>From slow mornings by the pool to long evenings beneath the palms, the landscape is an extension of the home — never an afterthought.</p><div className="experience-actions"><button className="btn-light" onClick={()=>openScene(scenes[4])}>EXPLORE THE GARDEN <ArrowUpRight size={15}/></button><button className="experience-film-link" onClick={()=>setTourVideo('film')}><Play size={13}/> PLAY THE PROPERTY FILM</button></div></Reveal>
+        <Reveal><span className="eyebrow light">03 — OUTDOOR LIVING</span><h2>Stay close<br/>to <em>the outdoors.</em></h2><p>From slow mornings by the pool to long evenings beneath the palms, the landscape is an extension of the home — never an afterthought.</p><div className="experience-actions"><button className="btn-light" onClick={()=>openScene(scenes[4])}>EXPLORE THE GARDEN <ArrowUpRight size={15}/></button></div></Reveal>
       </div>
       <div className="experience-mark">LANDSCAPE / LIGHT / STILLNESS</div>
     </section>
 
-    <section className="gallery section-shell" id="gallery">
-      <Reveal className="section-label"><span>04</span> THE GALLERY</Reveal>
-      <div className="gallery-header"><Reveal><h2>A closer look<br/>at <em>HAVEN.</em></h2></Reveal><Reveal delay={.1}><p>Explore the residence through a curated collection of spaces and details.</p><p className="gallery-disclosure">All imagery shown is AI-generated architectural concept visualisation, not verified photography of a completed property.</p></Reveal></div>
-      <div className="gallery-grid">
-        <button className="gallery-tile gallery-large" onClick={()=>openScene(scenes[0])} aria-label="Open exterior image"><img src={scenes[0].image} alt="HAVEN villa exterior"/><span>01 / EXTERIOR <ArrowUpRight/></span></button>
-        <button className="gallery-tile" onClick={()=>openScene(scenes[1])} aria-label="Open living room image"><img src={scenes[1].image} alt="HAVEN living room"/><span>02 / LIVING <ArrowUpRight/></span></button>
-        <button className="gallery-tile" onClick={()=>openScene(scenes[2])} aria-label="Open kitchen image"><img src={scenes[2].image} alt="HAVEN kitchen and dining"/><span>03 / KITCHEN <ArrowUpRight/></span></button>
-        <button className="gallery-tile" onClick={()=>openScene(scenes[3])} aria-label="Open master suite image"><img src={scenes[3].image} alt="HAVEN master suite"/><span>04 / MASTER SUITE <ArrowUpRight/></span></button>
-        <button className="gallery-tile" onClick={()=>openScene(scenes[4])} aria-label="Open pool and garden image"><img src={scenes[4].image} alt="HAVEN pool and tropical garden"/><span>05 / POOL & GARDEN <ArrowUpRight/></span></button>
-      </div>
-    </section>
 
     <section className="location-section section-shell" id="location">
-      <Reveal className="section-label"><span>05</span> THE SETTING</Reveal>
+      <Reveal className="section-label"><span>04</span> THE SETTING</Reveal>
       <div className="location-grid">
         <Reveal><span className="eyebrow">{siteConfig.area.toUpperCase()}</span><h2>Rooted in nature.<br/><em>Made for living.</em></h2></Reveal>
         <Reveal delay={.12}>
@@ -454,18 +430,21 @@ function App() {
       </div>
     </section>
 
+
     <section className="privacy-section section-shell" id="privacy">
-      <Reveal className="section-label"><span>06</span> PRIVACY & ENQUIRIES</Reveal>
+      <Reveal className="section-label"><span>05</span> PRIVACY</Reveal>
       <div className="privacy-grid">
-        <div><h2>Your details,<br/><em>handled with care.</em></h2><p>Information entered in the viewing form is used to respond to your enquiry. Please do not include sensitive personal information.</p></div>
+        <div>
+          <h2>Your details,<br/><em>handled with care.</em></h2>
+          <p>Enquiry details are used to respond to your request. Please do not submit sensitive personal information.</p>
+        </div>
         <div className="privacy-details">
-          <p><strong>Website operator</strong><span>{siteConfig.privacy.controller || 'To be supplied by the property owner before launch'}</span></p>
-          <p><strong>Privacy contact</strong><span>{siteConfig.privacy.contactEmail || 'To be supplied and verified before launch'}</span></p>
-          <p><strong>Data retention</strong><span>{siteConfig.privacy.retention || 'Retention period to be approved by the operator'}</span></p>
+          <p><strong>Website operator</strong><span>{siteConfig.privacy.controller || 'Pending owner confirmation'}</span></p>
+          <p><strong>Privacy contact</strong><span>{siteConfig.privacy.contactEmail || 'Pending owner confirmation'}</span></p>
+          <p><strong>Data retention</strong><span>{siteConfig.privacy.retention || 'To be confirmed before production enquiries are enabled'}</span></p>
           {siteConfig.privacy.policyUrl
             ? <a className="under-link" href={siteConfig.privacy.policyUrl} target="_blank" rel="noopener noreferrer">READ THE FULL PRIVACY POLICY <ArrowUpRight size={14}/></a>
-            : <small>The full privacy policy, legal basis, user rights and retention/deletion procedure must be supplied and approved by the website operator before production enquiries are enabled.</small>}
-          <small>This section is a summary only. It is not a substitute for the operator's complete approved privacy notice.</small>
+            : <small>This summary is not the full privacy notice. An owner-approved notice must be published before production enquiries are enabled.</small>}
         </div>
       </div>
     </section>
