@@ -389,6 +389,7 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
       const desiredPosition = new THREE.Vector3(22, 12, 25)
       const currentTarget = desiredTarget.clone()
       const currentPosition = desiredPosition.clone()
+      let elapsedTime = 0
 
       const resize = () => {
         if (disposed) return
@@ -423,7 +424,8 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         if (disposed || !visible || document.hidden) return
 
         const delta = Math.min(clock.getDelta(), .05)
-        const elapsed = clock.elapsedTime
+        elapsedTime += delta
+        const elapsed = elapsedTime
         cameraPose(
           reduceMotion ? 0 : progressRef.current,
           smallScreen,
