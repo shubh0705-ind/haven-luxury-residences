@@ -325,7 +325,7 @@ function App() {
           <button onClick={()=>openScene(scenes[0])} aria-label="Open immersive scene"><Expand size={15}/></button>
         </div>
         <div className="hero-bottom">
-          <div className="hero-index"><b>0{heroChapter + 1}</b><span><i style={{ width: (heroProgress * 100) + '%' }}/></span><small>03</small></div>
+          <div className="hero-index"><b>0{heroChapter + 1}</b><span><motion.i style={{ scaleX: heroScrollProgress }}/></span><small>03</small></div>
           <div className="hero-scroll">SCROLL TO EXPLORE <ArrowDown size={14}/></div>
           <div className="hero-location"><MapPin size={13}/> {siteConfig.area.toUpperCase()}</div>
         </div>
