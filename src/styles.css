@@ -155,3 +155,19 @@
   .hero-immersive .hero-scroll svg{animation:none}
   .hero-index span i{transition:none}
 }
+
+
+/* Cinematic image depth for editorial villa photography */
+.photo-frame .photo-parallax-image{
+  position:absolute;
+  top:-7%;
+  left:0;
+  width:100%;
+  height:114%;
+  object-fit:cover;
+  will-change:transform;
+}
+.photo-frame .photo-grain{z-index:1}
+@media(prefers-reduced-motion:reduce){
+  .photo-frame .photo-parallax-image{will-change:auto}
+}
