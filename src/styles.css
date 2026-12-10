@@ -166,6 +166,7 @@
   height:114%;
   object-fit:cover;
   will-change:transform;
+  transition:none;
 }
 .photo-frame .photo-grain{z-index:1}
 @media(prefers-reduced-motion:reduce){
