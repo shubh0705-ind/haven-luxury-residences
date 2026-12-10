@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion'
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BedDouble, Check, Expand,
   Home, Mail, MapPin, Menu, Moon, Play, Plus, Ruler, Sun, Waves, X, Phone
@@ -152,10 +152,18 @@ function App() {
   const [notificationSent, setNotificationSent] = useState(null)
   const [enquiriesEnabled, setEnquiriesEnabled] = useState(Boolean(import.meta.env.DEV))
   const [form, setForm] = useState({name:'', email:'', phone:'', interest:'Private viewing', message:'', website:''})
-  const [heroProgress, setHeroProgress] = useState(0)
+  const [heroChapter, setHeroChapter] = useState(0)
   const heroRef = useRef(null)
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end end']
+  })
   const reduce = useReducedMotion()
-  const heroChapter = heroProgress < .34 ? 0 : heroProgress < .68 ? 1 : 2
+
+  useMotionValueEvent(heroScrollProgress, 'change', progress => {
+    const nextChapter = progress < .34 ? 0 : progress < .68 ? 1 : 2
+    setHeroChapter(current => current === nextChapter ? current : nextChapter)
+  })
 
   const openScene = scene => setSelected(scene)
   const stepScene = direction => {
@@ -204,35 +212,6 @@ function App() {
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [selected, tourVideo, enquiryOpen])
-
-  useEffect(() => {
-    const section = heroRef.current
-    if (!section) return undefined
-
-    let frame = 0
-    let lastProgress = -1
-    const update = () => {
-      frame = 0
-      const distance = Math.max(1, section.offsetHeight - window.innerHeight)
-      const progress = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / distance))
-      if (Math.abs(progress - lastProgress) > .003) {
-        lastProgress = progress
-        setHeroProgress(progress)
-      }
-    }
-    const scheduleUpdate = () => {
-      if (!frame) frame = window.requestAnimationFrame(update)
-    }
-
-    window.addEventListener('scroll', scheduleUpdate, { passive: true })
-    window.addEventListener('resize', scheduleUpdate)
-    update()
-    return () => {
-      window.removeEventListener('scroll', scheduleUpdate)
-      window.removeEventListener('resize', scheduleUpdate)
-      if (frame) window.cancelAnimationFrame(frame)
-    }
-  }, [])
 
   useEffect(() => {
     if (import.meta.env.DEV) {
@@ -305,7 +284,7 @@ function App() {
     <section className="hero hero-immersive" id="home" ref={heroRef}>
       <div className="hero-sticky-stage">
         <Suspense fallback={<div className="hero-scene-loading"><img src="/images/villa-exterior.webp" alt="HAVEN architectural concept villa"/></div>}>
-          <VillaHeroScene night={night} scrollProgress={heroProgress}/>
+          <VillaHeroScene night={night} scrollProgress={heroScrollProgress}/>
         </Suspense>
         <div className="hero-vignette"/>
         <div className="hero-topline"><span>EXCLUSIVE PRIVATE RESIDENCE</span><span>{siteConfig.area.toUpperCase()} · SCENE 0{heroChapter + 1} / 03</span></div>
