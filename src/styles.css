@@ -121,7 +121,7 @@
 .hero-story h1{max-width:590px}
 .hero-story>p{max-width:390px;color:#d1d3c9;font-size:13px;line-height:1.85;margin:0 0 28px;text-shadow:0 2px 20px #0005}
 .hero-index span{position:relative;overflow:hidden}
-.hero-index span i{position:absolute;inset:0 auto 0 0;display:block;height:1px;background:#e0c58f;transition:width .12s linear}
+.hero-index span i{position:absolute;inset:0;display:block;width:100%;height:1px;background:#e0c58f;transform-origin:left center}
 .hero-scene-caption{position:absolute;left:5.5%;right:5.5%;bottom:69px;display:flex;justify-content:space-between;gap:18px;color:#e2dfd2;font-size:7px;letter-spacing:.18em;text-shadow:0 2px 14px #0008;pointer-events:none}
 .hero-scene-caption span:last-child{color:#c4c7b7}
 .hero-immersive .hero-scroll{gap:11px}
