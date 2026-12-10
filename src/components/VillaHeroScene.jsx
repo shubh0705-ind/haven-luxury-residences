@@ -257,27 +257,43 @@ function createArchitecture(scene) {
   }
 }
 
-function cameraPose(progress, smallScreen = false) {
-  const poses = smallScreen ? [
-    { at: 0, position: new THREE.Vector3(27, 17, 32), target: new THREE.Vector3(0, 1.8, .2) },
-    { at: .48, position: new THREE.Vector3(20, 11, 23), target: new THREE.Vector3(1, 1.5, 2.1) },
-    { at: 1, position: new THREE.Vector3(13, 20, 22), target: new THREE.Vector3(0, .2, 0) }
-  ] : [
-    { at: 0, position: new THREE.Vector3(22, 12, 25), target: new THREE.Vector3(0, 1.4, 0) },
-    { at: .48, position: new THREE.Vector3(14, 7.2, 16), target: new THREE.Vector3(1, 1.25, 2.1) },
-    { at: 1, position: new THREE.Vector3(7, 16, 14), target: new THREE.Vector3(0, .2, 0) }
-  ]
-  const segment = progress < .48 ? 0 : 1
-  const start = poses[segment]
-  const end = poses[segment + 1]
-  const local = clamp((progress - start.at) / (end.at - start.at))
-  const eased = local * local * (3 - 2 * local)
-  return {
-    position: start.position.clone().lerp(end.position, eased),
-    target: start.target.clone().lerp(end.target, eased)
+const CAMERA_PATHS = {
+  desktop: {
+    position: new THREE.CatmullRomCurve3([
+      new THREE.Vector3(22, 12, 25),
+      new THREE.Vector3(19, 9, 22),
+      new THREE.Vector3(14, 7.2, 16),
+      new THREE.Vector3(7, 16, 14)
+    ], false, 'centripetal'),
+    target: new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 1.4, 0),
+      new THREE.Vector3(.4, 1.4, 1),
+      new THREE.Vector3(1, 1.25, 2.1),
+      new THREE.Vector3(0, .2, 0)
+    ], false, 'centripetal')
+  },
+  mobile: {
+    position: new THREE.CatmullRomCurve3([
+      new THREE.Vector3(29, 18, 33),
+      new THREE.Vector3(25, 14, 29),
+      new THREE.Vector3(20, 11, 23),
+      new THREE.Vector3(13, 20, 22)
+    ], false, 'centripetal'),
+    target: new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 1.7, .2),
+      new THREE.Vector3(.3, 1.6, 1.2),
+      new THREE.Vector3(1, 1.5, 2.1),
+      new THREE.Vector3(0, .2, 0)
+    ], false, 'centripetal')
   }
 }
 
+function cameraPose(progress, smallScreen, positionTarget, lookTarget) {
+  const path = smallScreen ? CAMERA_PATHS.mobile : CAMERA_PATHS.desktop
+  const normalizedProgress = clamp(progress)
+  path.position.getPoint(normalizedProgress, positionTarget)
+  path.target.getPoint(normalizedProgress, lookTarget)
+}
 export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
   const mountRef = useRef(null)
   const sceneRef = useRef(null)
@@ -351,9 +367,13 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
       interiorGlow.position.set(1.2, 2.3, 2.45)
       scene.add(interiorGlow)
 
-      const { water, palms } = createArchitecture(scene)
+      const {
+        architecture, water, palms, ripples, fireflies, fireflyBasePositions
+      } = createArchitecture(scene)
       const waterPositions = water.geometry.attributes.position
       const baseWater = waterPositions.array.slice()
+      const fireflyPositions = fireflies.geometry.attributes.position
+      let waterAccumulator = 0
 
       const desiredTarget = new THREE.Vector3(0, 1.4, 0)
       const desiredPosition = new THREE.Vector3(22, 12, 25)
@@ -392,12 +412,17 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         frame = 0
         if (disposed || !visible || document.hidden) return
 
-        const elapsed = clock.getElapsedTime()
-        const pose = reduceMotion ? cameraPose(0, smallScreen) : cameraPose(progressRef.current, smallScreen)
-        desiredPosition.copy(pose.position)
-        desiredTarget.copy(pose.target)
-        pointer.x = mix(pointer.x, pointer.targetX, .035)
-        pointer.y = mix(pointer.y, pointer.targetY, .035)
+        const delta = Math.min(clock.getDelta(), .05)
+        const elapsed = clock.elapsedTime
+        cameraPose(
+          reduceMotion ? 0 : progressRef.current,
+          smallScreen,
+          desiredPosition,
+          desiredTarget
+        )
+        const pointerAlpha = 1 - Math.exp(-delta * 4.5)
+        pointer.x = mix(pointer.x, pointer.targetX, pointerAlpha)
+        pointer.y = mix(pointer.y, pointer.targetY, pointerAlpha)
 
         const drift = reduceMotion ? 0 : Math.sin(elapsed * .16) * .28
         currentPosition.set(
@@ -405,9 +430,17 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
           desiredPosition.y - pointer.y * .65 + (reduceMotion ? 0 : Math.sin(elapsed * .22) * .12),
           desiredPosition.z + pointer.x * -.85
         )
-        camera.position.lerp(currentPosition, reduceMotion ? .12 : .045)
-        currentTarget.lerp(desiredTarget, .055)
+        const cameraAlpha = 1 - Math.exp(-delta * (reduceMotion ? 14 : 4.6))
+        const targetAlpha = 1 - Math.exp(-delta * (reduceMotion ? 14 : 5.4))
+        camera.position.lerp(currentPosition, cameraAlpha)
+        currentTarget.lerp(desiredTarget, targetAlpha)
         camera.lookAt(currentTarget)
+
+        // A brief architectural lift-in gives the opening scene a deliberate reveal.
+        const reveal = reduceMotion ? 1 : clamp(elapsed / 1.7)
+        const revealEase = 1 - Math.pow(1 - reveal, 3)
+        architecture.position.y = -.42 * (1 - revealEase)
+        architecture.scale.y = .94 + .06 * revealEase
 
         const nightScene = nightRef.current
         const fogColor = nightScene ? '#15231c' : '#b9c1b4'
@@ -421,19 +454,44 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         interiorGlow.intensity = nightScene ? 5.2 : 2.1
 
         if (!reduceMotion) {
-          const positions = waterPositions.array
-          for (let index = 0; index < positions.length; index += 3) {
-            const x = baseWater[index]
-            const z = baseWater[index + 2]
-            positions[index + 1] = .035 * Math.sin(x * .7 + elapsed * .8) + .022 * Math.cos(z * 1.05 - elapsed * .65)
+          // Update the water mesh at 30Hz; camera and the rest of the scene remain fluid.
+          waterAccumulator += delta
+          if (waterAccumulator >= 1 / 30) {
+            const positions = waterPositions.array
+            for (let index = 0; index < positions.length; index += 3) {
+              const x = baseWater[index]
+              const z = baseWater[index + 2]
+              positions[index + 1] = .035 * Math.sin(x * .7 + elapsed * .8) + .022 * Math.cos(z * 1.05 - elapsed * .65)
+            }
+            waterPositions.needsUpdate = true
+            water.geometry.computeVertexNormals()
+            waterAccumulator = 0
           }
-          waterPositions.needsUpdate = true
-          water.geometry.computeVertexNormals()
+
           palms.forEach(palm => {
             palm.userData.crown.rotation.y = Math.sin(elapsed * .24 + palm.userData.phase) * .07
             palm.userData.crown.rotation.z = Math.sin(elapsed * .31 + palm.userData.phase) * .025
           })
+
+          for (let index = 0; index < ripples.length; index += 1) {
+            const ripple = ripples[index]
+            const wave = (elapsed * .19 + ripple.userData.phase) % 1
+            const scale = .34 + wave * 1.25
+            ripple.scale.set(scale, scale, scale)
+            ripple.material.opacity = (nightRef.current ? .2 : .09) * (1 - wave)
+          }
+
+          const particles = fireflyPositions.array
+          for (let index = 0; index < fireflyBasePositions.length; index += 3) {
+            const particle = index / 3
+            particles[index] = fireflyBasePositions[index] + Math.sin(elapsed * .34 + particle) * .24
+            particles[index + 1] = fireflyBasePositions[index + 1] + Math.sin(elapsed * .72 + particle * .7) * .2
+            particles[index + 2] = fireflyBasePositions[index + 2] + Math.cos(elapsed * .3 + particle) * .22
+          }
+          fireflyPositions.needsUpdate = true
         }
+
+        fireflies.material.opacity = nightRef.current ? .72 : .07
 
         renderer.render(scene, camera)
         frame = window.requestAnimationFrame(render)
