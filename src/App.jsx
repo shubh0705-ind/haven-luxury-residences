@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion'
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BedDouble, Check, Expand,
   Home, Mail, MapPin, Menu, Moon, Play, Plus, Ruler, Sun, Waves, X, Phone
@@ -86,13 +86,35 @@ function Header({ onEnquire }) {
 
 function PhotoFrame({ src, alt, className = '', onClick, priority = false }) {
   const Element = onClick ? 'button' : 'div'
+  const frameRef = useRef(null)
+  const reduce = useReducedMotion()
+  const { scrollYProgress } = useScroll({
+    target: frameRef,
+    offset: ['start end', 'end start']
+  })
+  const imageY = useTransform(
+    scrollYProgress,
+    [0, 1],
+    reduce ? ['0%', '0%'] : ['-6%', '6%']
+  )
+
   return <Element
+    ref={frameRef}
     className={`photo-frame ${className}`}
     onClick={onClick}
     type={onClick ? 'button' : undefined}
     aria-label={onClick ? alt : undefined}
   >
-    <img src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'auto'}/>
+    <motion.img
+      className="photo-parallax-image"
+      src={src}
+      alt={alt}
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
+      style={{ y: imageY }}
+      whileHover={reduce ? undefined : { scale: 1.035 }}
+      transition={{ duration: .8, ease: [0.22, 1, 0.36, 1] }}
+    />
     <span className="photo-grain"/>
   </Element>
 }
