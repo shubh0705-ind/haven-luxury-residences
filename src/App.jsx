@@ -7,6 +7,7 @@ import {
 import { siteConfig, whatsappUrl } from './config/site'
 
 const VillaExperience = lazy(() => import('./components/VillaExperience'))
+const VillaHeroScene = lazy(() => import('./components/VillaHeroScene'))
 
 function DeferredVillaExperience() {
   const hostRef = useRef(null)
@@ -151,20 +152,16 @@ function App() {
   const [notificationSent, setNotificationSent] = useState(null)
   const [enquiriesEnabled, setEnquiriesEnabled] = useState(Boolean(import.meta.env.DEV))
   const [form, setForm] = useState({name:'', email:'', phone:'', interest:'Private viewing', message:'', website:''})
-  const [pointer, setPointer] = useState({x:0,y:0})
+  const [heroProgress, setHeroProgress] = useState(0)
   const heroRef = useRef(null)
   const reduce = useReducedMotion()
+  const heroChapter = heroProgress < .34 ? 0 : heroProgress < .68 ? 1 : 2
 
   const openScene = scene => setSelected(scene)
   const stepScene = direction => {
     if (!selected) return
     const idx = scenes.findIndex(s => s.id === selected.id)
     setSelected(scenes[(idx + direction + scenes.length) % scenes.length])
-  }
-  const handlePointer = e => {
-    if (reduce || !heroRef.current || window.matchMedia('(pointer: coarse)').matches) return
-    const r = heroRef.current.getBoundingClientRect()
-    setPointer({x: (e.clientX - r.left) / r.width - .5, y: (e.clientY - r.top) / r.height - .5})
   }
   const changeForm = e => setForm({...form, [e.target.name]: e.target.value})
   const submitForm = async e => {
@@ -207,6 +204,35 @@ function App() {
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [selected, tourVideo, enquiryOpen])
+
+  useEffect(() => {
+    const section = heroRef.current
+    if (!section) return undefined
+
+    let frame = 0
+    let lastProgress = -1
+    const update = () => {
+      frame = 0
+      const distance = Math.max(1, section.offsetHeight - window.innerHeight)
+      const progress = Math.min(1, Math.max(0, -section.getBoundingClientRect().top / distance))
+      if (Math.abs(progress - lastProgress) > .003) {
+        lastProgress = progress
+        setHeroProgress(progress)
+      }
+    }
+    const scheduleUpdate = () => {
+      if (!frame) frame = window.requestAnimationFrame(update)
+    }
+
+    window.addEventListener('scroll', scheduleUpdate, { passive: true })
+    window.addEventListener('resize', scheduleUpdate)
+    update()
+    return () => {
+      window.removeEventListener('scroll', scheduleUpdate)
+      window.removeEventListener('resize', scheduleUpdate)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [])
 
   useEffect(() => {
     if (import.meta.env.DEV) {
@@ -276,34 +302,58 @@ function App() {
   return <main className={night ? 'site night-mode' : 'site'}>
     <Header onEnquire={jumpToEnquiry}/>
 
-    <section className="hero" id="home" ref={heroRef} onPointerMove={handlePointer} onPointerLeave={()=>setPointer({x:0,y:0})}>
-      <motion.div className="hero-image-wrap" animate={reduce ? {} : {
-        x: pointer.x * -13, y: pointer.y * -9, scale: 1.045,
-        rotateY: pointer.x * -1.2, rotateX: pointer.y * .8
-      }} transition={{type:'spring', stiffness:45, damping:20}}>
-        <img className="hero-image" src={`${A}villa-exterior.webp`} alt="HAVEN contemporary villa with pool, tropical garden and covered parking" fetchPriority="high"/>
-      </motion.div>
-      <div className="hero-vignette"/>
-      <div className="hero-topline"><span>EXCLUSIVE PRIVATE RESIDENCE</span><span>{siteConfig.area.toUpperCase()} · LOCATION ON REQUEST</span></div>
-      <div className="hero-copy">
-        <motion.div className="hero-kicker" initial={{opacity:0, y:16}} animate={{opacity:1,y:0}} transition={{delay:.2}}>A PRIVATE SANCTUARY <span/></motion.div>
-        <motion.h1 initial={{opacity:0, y:24}} animate={{opacity:1,y:0}} transition={{delay:.32,duration:.9}}>A quieter kind<br/>of <em>extraordinary.</em></motion.h1>
-        <motion.p initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{delay:.48}}>Contemporary architecture, natural textures and open-air living — composed around the calm of Goa.</motion.p>
-        <motion.div className="hero-actions" initial={{opacity:0,y:15}} animate={{opacity:1,y:0}} transition={{delay:.62}}>
-          <a className="btn-primary" href="#3d-tour">EXPLORE INTERACTIVE 3D <ArrowUpRight size={15}/></a>
-          <button className="btn-play" onClick={()=>setTourVideo('film')}><span><Play size={12} fill="currentColor"/></span> WATCH PROPERTY FILM</button>
-        </motion.div>
-      </div>
-      <div className="hero-aside"><div className="aside-line"/><span>ARCHITECTURE IN HARMONY WITH NATURE</span></div>
-      <div className="hero-tools">
-        <button onClick={()=>setNight(false)} className={!night?'active':''} aria-label="Day color treatment"><Sun size={16}/></button>
-        <button onClick={()=>setNight(true)} className={night?'active':''} aria-label="Evening color treatment"><Moon size={16}/></button>
-        <button onClick={()=>openScene(scenes[0])} aria-label="Open immersive scene"><Expand size={15}/></button>
-      </div>
-      <div className="hero-bottom">
-        <div className="hero-index"><b>01</b><span/><small>05</small></div>
-        <div className="hero-scroll">SCROLL TO DISCOVER <ArrowDown size={14}/></div>
-        <div className="hero-location"><MapPin size={13}/> {siteConfig.area.toUpperCase()}</div>
+    <section className="hero hero-immersive" id="home" ref={heroRef}>
+      <div className="hero-sticky-stage">
+        <Suspense fallback={<div className="hero-scene-loading"><img src="/images/villa-exterior.webp" alt="HAVEN architectural concept villa"/></div>}>
+          <VillaHeroScene night={night} scrollProgress={heroProgress}/>
+        </Suspense>
+        <div className="hero-vignette"/>
+        <div className="hero-topline"><span>EXCLUSIVE PRIVATE RESIDENCE</span><span>{siteConfig.area.toUpperCase()} · SCENE 0{heroChapter + 1} / 03</span></div>
+        <div className="hero-copy">
+          <div className="hero-kicker">A PRIVATE SANCTUARY <span/></div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              className="hero-story"
+              key={heroChapter}
+              initial={reduce ? false : { opacity: 0, y: 28, filter: 'blur(8px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -18, filter: 'blur(6px)' }}
+              transition={{ duration: reduce ? .12 : .65, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {heroChapter === 0 && <>
+                <h1>A quieter kind<br/>of <em>extraordinary.</em></h1>
+                <p>Contemporary architecture, natural textures and open-air living — composed around the calm of Goa.</p>
+              </>}
+              {heroChapter === 1 && <>
+                <h1>A dialogue<br/>with <em>nature.</em></h1>
+                <p>Move closer to a considered composition of warm materials, shaded terraces and garden-facing spaces.</p>
+              </>}
+              {heroChapter === 2 && <>
+                <h1>Room to <em>slow down.</em><br/>Space to reconnect.</h1>
+                <p>Follow the light from the residence to the water and the quiet landscape beyond.</p>
+              </>}
+              <div className="hero-actions">
+                <a className="btn-primary" href="#3d-tour">EXPLORE THE VILLA <ArrowUpRight size={15}/></a>
+                <button className="btn-play" onClick={()=>setTourVideo('film')}><span><Play size={12} fill="currentColor"/></span> WATCH PROPERTY FILM</button>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+        <div className="hero-aside"><div className="aside-line"/><span>ARCHITECTURE IN HARMONY WITH NATURE</span></div>
+        <div className="hero-tools">
+          <button onClick={()=>setNight(false)} className={!night?'active':''} aria-label="Day color treatment"><Sun size={16}/></button>
+          <button onClick={()=>setNight(true)} className={night?'active':''} aria-label="Evening color treatment"><Moon size={16}/></button>
+          <button onClick={()=>openScene(scenes[0])} aria-label="Open immersive scene"><Expand size={15}/></button>
+        </div>
+        <div className="hero-bottom">
+          <div className="hero-index"><b>0{heroChapter + 1}</b><span><i style={{ width: (heroProgress * 100) + '%' }}/></span><small>03</small></div>
+          <div className="hero-scroll">SCROLL TO EXPLORE <ArrowDown size={14}/></div>
+          <div className="hero-location"><MapPin size={13}/> {siteConfig.area.toUpperCase()}</div>
+        </div>
+        <div className="hero-scene-caption" aria-hidden="true">
+          <span>{['THE RESIDENCE', 'MATERIAL & LIGHT', 'THE GARDEN EDGE'][heroChapter]}</span>
+          <span>SCROLL-DRIVEN ARCHITECTURAL STUDY</span>
+        </div>
       </div>
     </section>
 

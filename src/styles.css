@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap');
 :root{font-family:'DM Sans',sans-serif;color:#eae8df;background:#101714;--gold:#cdb681;--serif:'Playfair Display',Georgia,serif}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:85px}body{margin:0;min-width:320px}button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{cursor:pointer}a{color:inherit;text-decoration:none}.site{overflow:hidden;background:#101714;color:#eae8df;transition:filter .4s}.site.night-mode{filter:saturate(.8) brightness(.8)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:85px}body{margin:0;min-width:320px}button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{cursor:pointer}a{color:inherit;text-decoration:none}.site{overflow-x:clip;background:#101714;color:#eae8df;transition:filter .4s}.site.night-mode{filter:saturate(.8) brightness(.8)}
 .header{height:82px;position:absolute;z-index:30;inset:0 0 auto;padding:0 5.4%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff24;color:#f4f1e8}.brand{display:flex;align-items:center;gap:12px;min-width:195px}.brand-symbol{height:31px;width:29px;position:relative;display:block}.brand-symbol span{position:absolute;bottom:3px;width:1px;background:#d2bd91;height:19px;transform-origin:bottom}.brand-symbol span:nth-child(1){left:4px;transform:rotate(42deg);height:17px}.brand-symbol span:nth-child(2){left:14px;height:27px}.brand-symbol span:nth-child(3){right:4px;transform:rotate(-42deg);height:17px}.brand-type{font:500 19px var(--serif);letter-spacing:.24em;line-height:1}.brand-type small{display:block;font:600 7px 'DM Sans';letter-spacing:.23em;color:#bdbbae;margin-top:7px}.nav{display:flex;align-items:center;gap:34px}.nav a{font-size:10px;color:#dddcd3;letter-spacing:.07em;position:relative;padding:9px 0}.nav a:after{content:"";position:absolute;left:0;bottom:0;width:0;height:1px;background:var(--gold);transition:width .3s}.nav a:hover:after{width:100%}.header-enquire,.nav-mobile-enquire{display:flex;align-items:center;gap:16px;background:transparent;border:1px solid #d2bd916b;color:#f0eade;padding:12px 16px;font-size:8px;letter-spacing:.15em}.nav-mobile-enquire,.menu-toggle{display:none}
 .hero{position:relative;height:min(900px,100svh);min-height:690px;overflow:hidden;background:#344a42;isolation:isolate;perspective:1200px}.hero-image-wrap{position:absolute;inset:-2.5%;transform-style:preserve-3d;will-change:transform}.hero-image{width:100%;height:100%;object-fit:cover;object-position:center 48%;display:block;animation:hero-reveal 1.3s cubic-bezier(.2,.8,.2,1) both;filter:saturate(.88) contrast(1.04)}@keyframes hero-reveal{from{transform:scale(1.09);filter:brightness(.7)}to{transform:scale(1);filter:brightness(1)}}.hero-vignette{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,13,10,.76) 0%,rgba(6,15,11,.46) 32%,rgba(6,15,11,.06) 71%),linear-gradient(0deg,rgba(5,12,9,.68),transparent 29%,rgba(5,12,9,.18));pointer-events:none}.hero-topline{position:absolute;top:111px;left:5.5%;right:5.5%;display:flex;justify-content:space-between;color:#d9d4c7;font-size:8px;letter-spacing:.21em}.hero-copy{position:absolute;left:10.6%;top:27%;max-width:540px;z-index:2}.hero-kicker,.eyebrow{display:flex;align-items:center;gap:14px;font-size:8px;font-weight:700;letter-spacing:.23em;color:#d7c49c}.hero-kicker span{width:32px;height:1px;background:#c8b18a}.hero h1{font:400 clamp(55px,6.6vw,91px)/.98 var(--serif);letter-spacing:-.052em;margin:24px 0 20px;color:#f2efe5;text-shadow:0 3px 30px #0002}.hero h1 em,.intro h2 em,.interiors h2 em,.experience h2 em,.gallery h2 em,.location h2 em,.contact h2 em,.enquiry-modal h2 em{font-weight:400;color:#d0b987}.hero-copy>p{max-width:365px;color:#d1d3c9;font-size:13px;line-height:1.85;margin:0 0 28px}.hero-actions{display:flex;align-items:center;gap:25px}.btn-primary,.btn-light{display:inline-flex;align-items:center;justify-content:center;gap:23px;padding:15px 19px;background:#d0b681;color:#1a261e;border:1px solid #d0b681;font-size:8px;font-weight:800;letter-spacing:.14em;transition:transform .25s,background .25s}.btn-primary:hover,.btn-light:hover{transform:translateY(-2px);background:#e2cea2}.btn-play{display:flex;align-items:center;gap:10px;color:#f0ede4;background:transparent;border:0;font-size:8px;font-weight:700;letter-spacing:.12em}.btn-play span{width:32px;height:32px;border:1px solid #d8c9a4;border-radius:50%;display:grid;place-items:center}.hero-aside{position:absolute;right:5.2%;top:42%;writing-mode:vertical-rl;display:flex;align-items:center;gap:13px;color:#ddd9cc;font-size:7px;letter-spacing:.2em}.aside-line{height:45px;width:1px;background:#d2bd8b}.hero-tools{position:absolute;right:5.2%;bottom:130px;display:flex;flex-direction:column;gap:7px}.hero-tools button{border:1px solid #ffffff68;background:#1420195c;color:#eae6d9;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;backdrop-filter:blur(9px)}.hero-tools button.active,.hero-tools button:hover{background:#d0b681;color:#172119;border-color:#d0b681}.hero-bottom{position:absolute;left:5.5%;right:5.5%;bottom:27px;display:flex;align-items:center;justify-content:space-between;color:#ded9ca;font-size:8px;letter-spacing:.17em}.hero-index{display:flex;align-items:center;gap:10px}.hero-index b{font-weight:600;color:#d4bd8a}.hero-index span{width:42px;height:1px;background:#cbb98d}.hero-index small{font-size:8px;color:#a3a69a}.hero-scroll,.hero-location{display:flex;align-items:center;gap:10px}
 .section-shell{padding:112px 10.5%;background:#101714}.section-label{display:flex;align-items:center;gap:15px;color:#c4b184;font-size:8px;font-weight:700;letter-spacing:.22em}.section-label span{color:#7f8b79}.intro-grid,.interior-heading,.gallery-header,.location-grid{display:grid;grid-template-columns:1.2fr .8fr;gap:10%;align-items:end;margin-top:37px}.intro h2,.interiors h2,.gallery h2,.location h2{font:400 clamp(47px,5.4vw,72px)/1.04 var(--serif);letter-spacing:-.045em;color:#eae8df;margin:0}.intro-text p,.interior-heading>div+div p,.gallery-header>div+div p,.location-grid>div+div p{font-size:12px;line-height:1.95;color:#aeb2a7;margin:0 0 21px;max-width:440px}.under-link,.text-arrow{display:inline-flex;align-items:center;gap:14px;padding-bottom:8px;border:0;border-bottom:1px solid #9e916e;background:none;color:#d9c393;font-size:8px;font-weight:700;letter-spacing:.16em}.spec-strip{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #ffffff27;margin-top:82px;padding-top:25px}.spec-strip>div{display:grid;grid-template-columns:30px auto;grid-template-rows:auto auto;column-gap:13px;align-items:center;border-right:1px solid #ffffff27;padding-left:26px}.spec-strip>div:first-child{padding-left:0}.spec-strip>div:last-child{border:0}.spec-strip svg{grid-row:1 / span 2;width:20px;color:#bca779;stroke-width:1.1}.spec-strip strong{font:400 27px var(--serif);color:#e8e2d4}.spec-strip span{font-size:7px;letter-spacing:.16em;color:#969e92;margin-top:5px}
@@ -86,3 +86,72 @@
 @media(max-width:700px){.villa-3d-loading-shell{min-height:470px;padding:24px;font-size:8px}}
 
 .villa-3d-canvas canvas:focus-visible{outline:3px solid #8a987b!important;outline-offset:-5px}
+
+
+/* Immersive architectural journey — pinned 3D hero and scroll chapters */
+.hero.hero-immersive{
+  height:200vh;
+  min-height:1400px;
+  overflow:visible;
+  perspective:none;
+  background:#1b2820;
+}
+.hero-sticky-stage{
+  position:sticky;
+  top:0;
+  height:100svh;
+  min-height:690px;
+  overflow:hidden;
+  isolation:isolate;
+  background:linear-gradient(125deg,#9ca797 0%,#5d6d5b 48%,#1a2820 100%);
+}
+.villa-hero-scene{position:absolute;inset:0;z-index:0;overflow:hidden;background:#647363}
+.villa-hero-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 52%;filter:saturate(.78) brightness(.78);transform:scale(1.025);transition:opacity .9s ease}
+.villa-hero-scene.is-ready .villa-hero-fallback{opacity:0}
+.villa-hero-canvas{position:absolute;inset:0;z-index:1}
+.villa-hero-webgl{display:block;width:100%;height:100%;outline:none;pointer-events:auto}
+.villa-hero-concept-note{position:absolute;right:5.5%;bottom:77px;z-index:2;color:#e7e1d0;font-size:7px;letter-spacing:.17em;text-shadow:0 1px 12px #0009}
+.villa-hero-scene.is-fallback .villa-hero-canvas{display:none}
+.hero-scene-loading{position:absolute;inset:0;z-index:0;overflow:hidden;background:#34493d}
+.hero-scene-loading img{width:100%;height:100%;object-fit:cover;filter:brightness(.72) saturate(.8)}
+.hero-vignette{z-index:1}
+.hero-topline,.hero-copy,.hero-aside,.hero-tools,.hero-bottom,.hero-scene-caption{z-index:3}
+.hero-copy{max-width:610px}
+.hero-story{min-height:320px;max-width:590px;will-change:opacity,transform}
+.hero-story h1{max-width:590px}
+.hero-story>p{max-width:390px;color:#d1d3c9;font-size:13px;line-height:1.85;margin:0 0 28px;text-shadow:0 2px 20px #0005}
+.hero-index span{position:relative;overflow:hidden}
+.hero-index span i{position:absolute;inset:0 auto 0 0;display:block;height:1px;background:#e0c58f;transition:width .12s linear}
+.hero-scene-caption{position:absolute;left:5.5%;right:5.5%;bottom:69px;display:flex;justify-content:space-between;gap:18px;color:#e2dfd2;font-size:7px;letter-spacing:.18em;text-shadow:0 2px 14px #0008;pointer-events:none}
+.hero-scene-caption span:last-child{color:#c4c7b7}
+.hero-immersive .hero-scroll{gap:11px}
+.hero-immersive .hero-scroll svg{animation:hero-scroll-nudge 1.8s ease-in-out infinite}
+@keyframes hero-scroll-nudge{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
+.hero-immersive .hero-story .hero-actions{margin-top:0}
+.hero-immersive .hero-tools{z-index:4}
+.hero-immersive .hero-vignette{background:linear-gradient(90deg,rgba(5,13,10,.74) 0%,rgba(6,15,11,.42) 36%,rgba(6,15,11,.05) 74%),linear-gradient(0deg,rgba(5,12,9,.72),transparent 30%,rgba(5,12,9,.2));}
+.interiors .photo-frame,.gallery-tile,.room-photo{transform-style:preserve-3d}
+.interiors .photo-frame img,.room-photo img,.gallery-tile img{will-change:transform}
+@media(max-width:1050px){
+  .hero-story{min-height:300px}
+  .villa-hero-concept-note{right:7%}
+}
+@media(max-width:700px){
+  .hero.hero-immersive{height:180svh;min-height:1290px}
+  .hero-sticky-stage{min-height:680px}
+  .hero-story{min-height:350px}
+  .hero-story h1{font-size:clamp(47px,12.5vw,70px);margin:20px 0 16px}
+  .hero-story>p{font-size:11px;max-width:310px;line-height:1.8;margin-bottom:21px}
+  .hero-immersive .hero-copy{top:24%;left:7%;right:7%;max-width:450px}
+  .hero-immersive .hero-topline{top:88px;left:6%;right:6%;font-size:6px}
+  .hero-immersive .hero-tools{right:5%;bottom:135px}
+  .hero-immersive .hero-bottom{left:6%;right:6%;bottom:25px;font-size:7px}
+  .hero-immersive .hero-aside{display:none}
+  .hero-scene-caption{left:6%;right:6%;bottom:77px;font-size:6px;letter-spacing:.12em}
+  .hero-scene-caption span:last-child{display:none}
+  .villa-hero-concept-note{left:6%;right:auto;bottom:58px;font-size:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-immersive .hero-scroll svg{animation:none}
+  .hero-index span i{transition:none}
+}
