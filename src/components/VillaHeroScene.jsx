@@ -234,6 +234,10 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
     let visibilityObserver
     let visible = true
     let disposed = false
+    let pointerMoveHandler = null
+    let pointerLeaveHandler = null
+    let resizeHandler = null
+    let visibilityHandler = null
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 }
     const clock = new THREE.Clock()
@@ -297,29 +301,28 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         camera.updateProjectionMatrix()
         renderer.setSize(width, height, false)
       }
-      resizeObserver = new ResizeObserver(resize)
-      resizeObserver.observe(mount)
+      if ('ResizeObserver' in window) {
+        resizeObserver = new ResizeObserver(resize)
+        resizeObserver.observe(mount)
+      } else {
+        resizeHandler = resize
+        window.addEventListener('resize', resizeHandler)
+      }
       resize()
 
-      const onPointerMove = event => {
+      pointerMoveHandler = event => {
         if (reduceMotion || window.matchMedia('(pointer: coarse)').matches) return
         const rect = mount.getBoundingClientRect()
         pointer.targetX = clamp((event.clientX - rect.left) / Math.max(rect.width, 1) - .5, -.5, .5)
         pointer.targetY = clamp((event.clientY - rect.top) / Math.max(rect.height, 1) - .5, -.5, .5)
       }
-      const onPointerLeave = () => { pointer.targetX = 0; pointer.targetY = 0 }
-      mount.addEventListener('pointermove', onPointerMove, { passive: true })
-      mount.addEventListener('pointerleave', onPointerLeave)
-
-      visibilityObserver = new IntersectionObserver(entries => {
-        visible = entries.some(entry => entry.isIntersecting)
-      }, { threshold: 0 })
-      visibilityObserver.observe(mount)
+      pointerLeaveHandler = () => { pointer.targetX = 0; pointer.targetY = 0 }
+      mount.addEventListener('pointermove', pointerMoveHandler, { passive: true })
+      mount.addEventListener('pointerleave', pointerLeaveHandler)
 
       const render = () => {
-        if (disposed) return
-        frame = window.requestAnimationFrame(render)
-        if (!visible || document.hidden) return
+        frame = 0
+        if (disposed || !visible || document.hidden) return
 
         const elapsed = clock.getElapsedTime()
         const pose = reduceMotion ? cameraPose(0) : cameraPose(progressRef.current)
@@ -364,9 +367,34 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         }
 
         renderer.render(scene, camera)
+        frame = window.requestAnimationFrame(render)
       }
-      render()
+
+      const startRender = () => {
+        if (!disposed && visible && !document.hidden && !frame) {
+          frame = window.requestAnimationFrame(render)
+        }
+      }
+      const stopRender = () => {
+        if (frame) window.cancelAnimationFrame(frame)
+        frame = 0
+      }
+      visibilityObserver = 'IntersectionObserver' in window
+        ? new IntersectionObserver(entries => {
+            visible = entries.some(entry => entry.isIntersecting)
+            if (visible) startRender()
+            else stopRender()
+          }, { threshold: 0 })
+        : null
+      visibilityObserver?.observe(mount)
+      visibilityHandler = () => {
+        if (document.hidden) stopRender()
+        else startRender()
+      }
+      document.addEventListener('visibilitychange', visibilityHandler)
+
       sceneRef.current = { scene, renderer, camera }
+      startRender()
     } catch (error) {
       renderer?.dispose()
       setFailed(true)
@@ -377,7 +405,10 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
       window.cancelAnimationFrame(frame)
       resizeObserver?.disconnect()
       visibilityObserver?.disconnect()
-      mount.removeEventListener('pointermove', () => {})
+      if (pointerMoveHandler) mount.removeEventListener('pointermove', pointerMoveHandler)
+      if (pointerLeaveHandler) mount.removeEventListener('pointerleave', pointerLeaveHandler)
+      if (resizeHandler) window.removeEventListener('resize', resizeHandler)
+      if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler)
       if (sceneRef.current?.scene) {
         sceneRef.current.scene.traverse(object => {
           object.geometry?.dispose()
