@@ -317,15 +317,16 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
       }
       resize()
 
+      const pointerTarget = mount.parentElement || mount
       pointerMoveHandler = event => {
         if (reduceMotion || window.matchMedia('(pointer: coarse)').matches) return
-        const rect = mount.getBoundingClientRect()
+        const rect = pointerTarget.getBoundingClientRect()
         pointer.targetX = clamp((event.clientX - rect.left) / Math.max(rect.width, 1) - .5, -.5, .5)
         pointer.targetY = clamp((event.clientY - rect.top) / Math.max(rect.height, 1) - .5, -.5, .5)
       }
       pointerLeaveHandler = () => { pointer.targetX = 0; pointer.targetY = 0 }
-      mount.addEventListener('pointermove', pointerMoveHandler, { passive: true })
-      mount.addEventListener('pointerleave', pointerLeaveHandler)
+      pointerTarget.addEventListener('pointermove', pointerMoveHandler, { passive: true })
+      pointerTarget.addEventListener('pointerleave', pointerLeaveHandler)
 
       const render = () => {
         frame = 0
@@ -415,8 +416,9 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
       window.cancelAnimationFrame(frame)
       resizeObserver?.disconnect()
       visibilityObserver?.disconnect()
-      if (pointerMoveHandler) mount.removeEventListener('pointermove', pointerMoveHandler)
-      if (pointerLeaveHandler) mount.removeEventListener('pointerleave', pointerLeaveHandler)
+      const pointerTarget = mount.parentElement || mount
+      if (pointerMoveHandler) pointerTarget.removeEventListener('pointermove', pointerMoveHandler)
+      if (pointerLeaveHandler) pointerTarget.removeEventListener('pointerleave', pointerLeaveHandler)
       if (resizeHandler) window.removeEventListener('resize', resizeHandler)
       if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler)
       if (sceneRef.current?.scene) {
