@@ -32,37 +32,19 @@ function addPalm(scene, materials, x, z, height, phase = 0) {
   crown.position.y = height
   palm.add(crown)
 
+  // A small number of broad fronds keeps the silhouette rich without hundreds of draw calls.
   for (let index = 0; index < 9; index += 1) {
     const angle = (Math.PI * 2 * index) / 9
-    const direction = new THREE.Vector3(Math.cos(angle), -.1, Math.sin(angle))
-    const start = new THREE.Vector3(0, 0, 0)
-    const middle = direction.clone().multiplyScalar(1.15).add(new THREE.Vector3(0, .22, 0))
-    const end = direction.clone().multiplyScalar(2.25).add(new THREE.Vector3(0, -.58, 0))
-    const curve = new THREE.CatmullRomCurve3([start, middle, end])
+    const direction = new THREE.Vector3(Math.cos(angle), -.24, Math.sin(angle)).normalize()
     const leaf = new THREE.Mesh(
-      new THREE.TubeGeometry(curve, 9, .055, 5, false),
+      new THREE.ConeGeometry(.24, 2.65, 5, 2),
       index % 2 ? materials.leaf : materials.leafLight
     )
+    leaf.position.copy(direction).multiplyScalar(1.05)
+    leaf.position.y += -.18
+    leaf.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction)
     leaf.castShadow = true
     crown.add(leaf)
-
-    for (let leaflet = 0; leaflet < 8; leaflet += 1) {
-      const t = .18 + leaflet * .095
-      const point = curve.getPoint(t)
-      const side = new THREE.Vector3(-direction.z, 0, direction.x).normalize()
-      const length = .42 * Math.sin(Math.PI * t) + .08
-      for (const sign of [-1, 1]) {
-        const blade = new THREE.Mesh(
-          new THREE.ConeGeometry(.075, length, 4),
-          materials.leaf
-        )
-        blade.position.copy(point).addScaledVector(side, sign * length * .45)
-        blade.position.y -= length * .24
-        blade.rotation.z = sign * -.8
-        blade.rotation.x = direction.z * .35
-        crown.add(blade)
-      }
-    }
   }
 
   palm.userData.crown = crown
