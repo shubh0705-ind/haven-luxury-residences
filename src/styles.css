@@ -106,9 +106,10 @@
   background:linear-gradient(125deg,#9ca797 0%,#5d6d5b 48%,#1a2820 100%);
 }
 .villa-hero-scene{position:absolute;inset:0;z-index:0;overflow:hidden;background:#647363}
-.villa-hero-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 52%;filter:saturate(.78) brightness(.78);transform:scale(1.025)}
+.villa-hero-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 52%;filter:saturate(.78) brightness(.78);transform:scale(1.025);transition:opacity .9s ease}
+.villa-hero-scene.is-ready .villa-hero-fallback{opacity:0}
 .villa-hero-canvas{position:absolute;inset:0;z-index:1}
-.villa-hero-webgl{display:block;width:100%;height:100%;outline:none;pointer-events:none}
+.villa-hero-webgl{display:block;width:100%;height:100%;outline:none;pointer-events:auto}
 .villa-hero-concept-note{position:absolute;right:5.5%;bottom:77px;z-index:2;color:#e7e1d0;font-size:7px;letter-spacing:.17em;text-shadow:0 1px 12px #0009}
 .villa-hero-scene.is-fallback .villa-hero-canvas{display:none}
 .hero-scene-loading{position:absolute;inset:0;z-index:0;overflow:hidden;background:#34493d}
