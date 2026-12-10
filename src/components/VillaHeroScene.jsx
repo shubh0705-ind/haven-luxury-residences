@@ -14,7 +14,7 @@ function box(scene, name, size, position, material, options = {}) {
   return mesh
 }
 
-function addPalm(scene, materials, x, z, height, phase = 0) {
+function addPalm(architecture, materials, x, z, height, phase = 0) {
   const palm = new THREE.Group()
   palm.position.set(x, 0, z)
   scene.add(palm)
@@ -75,6 +75,10 @@ function createWaterGeometry(width, depth, segmentsX = 46, segmentsZ = 26) {
 }
 
 function createArchitecture(scene) {
+  const architecture = new THREE.Group()
+  architecture.name = 'HAVEN architectural concept'
+  scene.add(architecture)
+
   const materials = {
     ground: new THREE.MeshStandardMaterial({ color: '#89917c', roughness: 1 }),
     stone: new THREE.MeshStandardMaterial({ color: '#d7cfbd', roughness: .9 }),
@@ -93,15 +97,15 @@ function createArchitecture(scene) {
   }
 
   // A quiet landscape plinth anchors the architectural concept.
-  box(scene, 'Landscape ground', [54, .42, 48], [0, -.34, 0], materials.ground, { castShadow: false })
-  box(scene, 'Arrival drive', [7.5, .08, 15], [-12, -.08, 7], materials.wallShade, { castShadow: false })
-  box(scene, 'Villa foundation', [15.2, .42, 9.3], [0, .04, -.6], materials.stone)
-  box(scene, 'Garden terrace', [17, .16, 7.4], [1.4, .28, 5.3], materials.timber)
-  box(scene, 'Stone terrace edge', [17.1, .2, .18], [1.4, .38, 9.02], materials.stone)
+  box(architecture, 'Landscape ground', [54, .42, 48], [0, -.34, 0], materials.ground, { castShadow: false })
+  box(architecture, 'Arrival drive', [7.5, .08, 15], [-12, -.08, 7], materials.wallShade, { castShadow: false })
+  box(architecture, 'Villa foundation', [15.2, .42, 9.3], [0, .04, -.6], materials.stone)
+  box(architecture, 'Garden terrace', [17, .16, 7.4], [1.4, .28, 5.3], materials.timber)
+  box(architecture, 'Stone terrace edge', [17.1, .2, .18], [1.4, .38, 9.02], materials.stone)
 
   // Pool, coping and a separate animated water surface.
-  box(scene, 'Pool basin', [8.2, .48, 5.2], [10.8, -.02, 7.0], materials.dark)
-  box(scene, 'Pool base', [7.88, .08, 4.88], [10.8, .2, 7.0], materials.wallShade)
+  box(architecture, 'Pool basin', [8.2, .48, 5.2], [10.8, -.02, 7.0], materials.dark)
+  box(architecture, 'Pool base', [7.88, .08, 4.88], [10.8, .2, 7.0], materials.wallShade)
   const waterGeometry = createWaterGeometry(7.72, 4.72)
   const waterMaterial = new THREE.MeshPhysicalMaterial({
     color: '#73a8a2', roughness: .16, metalness: .18, clearcoat: 1,
@@ -111,61 +115,61 @@ function createArchitecture(scene) {
   water.name = 'Reflecting pool water'
   water.position.set(10.8, .28, 7)
   water.receiveShadow = true
-  scene.add(water)
-  box(scene, 'Pool coping front', [8.6, .18, .22], [10.8, .4, 9.65], materials.stone)
-  box(scene, 'Pool coping rear', [8.6, .18, .22], [10.8, .4, 4.35], materials.stone)
-  box(scene, 'Pool coping left', [.22, .18, 5.3], [6.5, .4, 7], materials.stone)
-  box(scene, 'Pool coping right', [.22, .18, 5.3], [15.1, .4, 7], materials.stone)
+  architecture.add(water)
+  box(architecture, 'Pool coping front', [8.6, .18, .22], [10.8, .4, 9.65], materials.stone)
+  box(architecture, 'Pool coping rear', [8.6, .18, .22], [10.8, .4, 4.35], materials.stone)
+  box(architecture, 'Pool coping left', [.22, .18, 5.3], [6.5, .4, 7], materials.stone)
+  box(architecture, 'Pool coping right', [.22, .18, 5.3], [15.1, .4, 7], materials.stone)
 
   // Ground floor, upper private wing, deep roof planes and overhangs.
-  box(scene, 'Main residence volume', [13.8, 3.35, 7.6], [-.6, 2.0, -.9], materials.wall)
-  box(scene, 'Stone entrance volume', [3.5, 2.7, 7.75], [-5.4, 1.65, -.9], materials.wallShade)
-  box(scene, 'Upper private wing', [8.5, 2.55, 6.15], [-2.1, 4.88, -1.15], materials.wall)
-  box(scene, 'Ground roof plane', [15.2, .3, 8.8], [-.6, 3.82, -.9], materials.dark)
-  box(scene, 'Upper roof plane', [9.0, .27, 6.6], [-2.1, 6.27, -1.15], materials.timber)
-  box(scene, 'Upper balcony slab', [9.2, .2, 1.8], [-2.1, 3.76, 3.0], materials.stone)
-  box(scene, 'Balcony fascia', [9.2, .24, .14], [-2.1, 3.68, 3.88], materials.timber)
+  box(architecture, 'Main residence volume', [13.8, 3.35, 7.6], [-.6, 2.0, -.9], materials.wall)
+  box(architecture, 'Stone entrance volume', [3.5, 2.7, 7.75], [-5.4, 1.65, -.9], materials.wallShade)
+  box(architecture, 'Upper private wing', [8.5, 2.55, 6.15], [-2.1, 4.88, -1.15], materials.wall)
+  box(architecture, 'Ground roof plane', [15.2, .3, 8.8], [-.6, 3.82, -.9], materials.dark)
+  box(architecture, 'Upper roof plane', [9.0, .27, 6.6], [-2.1, 6.27, -1.15], materials.timber)
+  box(architecture, 'Upper balcony slab', [9.2, .2, 1.8], [-2.1, 3.76, 3.0], materials.stone)
+  box(architecture, 'Balcony fascia', [9.2, .24, .14], [-2.1, 3.68, 3.88], materials.timber)
 
   // Floor-to-ceiling glass, slim mullions and layered timber screens.
-  box(scene, 'Garden-facing glazing', [9.6, 2.55, .08], [1.2, 1.93, 2.92], materials.glass, { castShadow: false })
-  box(scene, 'Living room dark frame', [9.9, 2.72, .1], [1.2, 1.93, 2.9], materials.frame, { castShadow: false })
-  box(scene, 'Glass inset', [9.55, 2.42, .12], [1.2, 1.93, 2.84], materials.glass, { castShadow: false })
+  box(architecture, 'Garden-facing glazing', [9.6, 2.55, .08], [1.2, 1.93, 2.92], materials.glass, { castShadow: false })
+  box(architecture, 'Living room dark frame', [9.9, 2.72, .1], [1.2, 1.93, 2.9], materials.frame, { castShadow: false })
+  box(architecture, 'Glass inset', [9.55, 2.42, .12], [1.2, 1.93, 2.84], materials.glass, { castShadow: false })
   for (const x of [-3.5, -1.2, 1.2, 3.6, 5.8]) {
-    box(scene, 'Glazing mullion', [.075, 2.55, .14], [x, 1.92, 2.9], materials.frame, { castShadow: false })
+    box(architecture, 'Glazing mullion', [.075, 2.55, .14], [x, 1.92, 2.9], materials.frame, { castShadow: false })
   }
   for (const x of [-5.7, -4.8, -3.9, -3.0, -2.1, -1.2]) {
-    box(scene, 'Vertical timber screen', [.11, 2.55, .18], [x, 1.95, -4.79], materials.timberLight)
+    box(architecture, 'Vertical timber screen', [.11, 2.55, .18], [x, 1.95, -4.79], materials.timberLight)
   }
   for (const x of [-5.6, -3.8, -2.0, -.2, 1.6, 3.4]) {
-    box(scene, 'Terrace structural post', [.16, 2.95, .16], [x, 1.76, 3.0], materials.frame)
+    box(architecture, 'Terrace structural post', [.16, 2.95, .16], [x, 1.76, 3.0], materials.frame)
   }
-  box(scene, 'Terrace beam', [13.2, .16, .2], [-.2, 3.18, 3.0], materials.timber)
+  box(architecture, 'Terrace beam', [13.2, .16, .2], [-.2, 3.18, 3.0], materials.timber)
 
   // Fine balcony rails and entry sequence.
-  box(scene, 'Balcony glass', [8.9, .96, .06], [-2.1, 4.36, 3.86], materials.glass, { castShadow: false })
-  box(scene, 'Balcony top rail', [9.0, .055, .09], [-2.1, 4.87, 3.9], materials.frame, { castShadow: false })
+  box(architecture, 'Balcony glass', [8.9, .96, .06], [-2.1, 4.36, 3.86], materials.glass, { castShadow: false })
+  box(architecture, 'Balcony top rail', [9.0, .055, .09], [-2.1, 4.87, 3.9], materials.frame, { castShadow: false })
   for (let step = 0; step < 5; step += 1) {
-    box(scene, 'Entry step', [3.4, .12, .48], [-.2, .12 + step * .105, 3.55 + step * .46], materials.stone)
+    box(architecture, 'Entry step', [3.4, .12, .48], [-.2, .12 + step * .105, 3.55 + step * .46], materials.stone)
   }
   for (let step = 0; step < 8; step += 1) {
-    box(scene, 'Garden stepping stone', [1.0, .08, .72], [2.2 + (step % 2) * .18, .0, 8.8 + step * .95], materials.stone, { castShadow: false })
+    box(architecture, 'Garden stepping stone', [1.0, .08, .72], [2.2 + (step % 2) * .18, .0, 8.8 + step * .95], materials.stone, { castShadow: false })
   }
 
   // Furniture gives the scene scale without implying a verified interior layout.
-  box(scene, 'Outdoor daybed base', [3.0, .42, 1.15], [3.0, .78, 6.3], materials.timber)
-  box(scene, 'Outdoor daybed cushion', [2.92, .2, 1.08], [3.0, 1.09, 6.3], materials.fabric)
-  box(scene, 'Lounge table', [1.0, .12, .72], [5.6, .85, 6.2], materials.stone)
-  box(scene, 'Lounge table pedestal', [.18, .62, .18], [5.6, .48, 6.2], materials.dark)
-  box(scene, 'Outdoor bench', [2.2, .25, .55], [6.0, .65, 8.1], materials.timber)
-  box(scene, 'Outdoor bench cushion', [2.14, .12, .5], [6.0, .84, 8.1], materials.sofa)
+  box(architecture, 'Outdoor daybed base', [3.0, .42, 1.15], [3.0, .78, 6.3], materials.timber)
+  box(architecture, 'Outdoor daybed cushion', [2.92, .2, 1.08], [3.0, 1.09, 6.3], materials.fabric)
+  box(architecture, 'Lounge table', [1.0, .12, .72], [5.6, .85, 6.2], materials.stone)
+  box(architecture, 'Lounge table pedestal', [.18, .62, .18], [5.6, .48, 6.2], materials.dark)
+  box(architecture, 'Outdoor bench', [2.2, .25, .55], [6.0, .65, 8.1], materials.timber)
+  box(architecture, 'Outdoor bench cushion', [2.14, .12, .5], [6.0, .84, 8.1], materials.sofa)
 
   // Tropical canopy, understory and low architectural lighting.
   const palms = [
-    addPalm(scene, materials, -13, -7, 6.2, .2),
-    addPalm(scene, materials, -11, 10, 5.3, 1.3),
-    addPalm(scene, materials, 17, -5, 6.5, 2.1),
-    addPalm(scene, materials, 17, 12, 5.5, 2.8),
-    addPalm(scene, materials, -17, 2, 5.2, 1.8)
+    addPalm(architecture, materials, -13, -7, 6.2, .2),
+    addPalm(architecture, materials, -11, 10, 5.3, 1.3),
+    addPalm(architecture, materials, 17, -5, 6.5, 2.1),
+    addPalm(architecture, materials, 17, 12, 5.5, 2.8),
+    addPalm(architecture, materials, -17, 2, 5.2, 1.8)
   ]
 
   for (let index = 0; index < 32; index += 1) {
@@ -182,42 +186,114 @@ function createArchitecture(scene) {
     shrub.scale.y = .68
     shrub.castShadow = true
     shrub.receiveShadow = true
-    scene.add(shrub)
+    architecture.add(shrub)
   }
 
   for (const [x, z] of [[-7, 5], [4, 10], [13, 10], [-10, -1], [8, -6]]) {
     const lightBase = new THREE.Mesh(new THREE.CylinderGeometry(.08, .12, .55, 8), materials.dark)
     lightBase.position.set(x, .28, z)
-    scene.add(lightBase)
+    architecture.add(lightBase)
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 8), materials.warm)
     lamp.position.set(x, .57, z)
-    scene.add(lamp)
+    architecture.add(lamp)
   }
 
-  return { materials, water, palms }
-}
+  // Gentle concentric ripples add motion without a heavy post-processing pass.
+  const ripples = Array.from({ length: 3 }, (_, index) => {
+    const rippleMaterial = new THREE.MeshBasicMaterial({
+      color: '#e5eee1',
+      transparent: true,
+      opacity: .16,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    })
+    const ripple = new THREE.Mesh(
+      new THREE.TorusGeometry(.58, .012, 5, 48),
+      rippleMaterial
+    )
+    ripple.rotation.x = -Math.PI / 2
+    ripple.position.set(9.2 + index * .72, .315, 6.25 + (index % 2) * .48)
+    ripple.userData.phase = index / 3
+    architecture.add(ripple)
+    return ripple
+  })
 
-function cameraPose(progress, smallScreen = false) {
-  const poses = smallScreen ? [
-    { at: 0, position: new THREE.Vector3(27, 17, 32), target: new THREE.Vector3(0, 1.8, .2) },
-    { at: .48, position: new THREE.Vector3(20, 11, 23), target: new THREE.Vector3(1, 1.5, 2.1) },
-    { at: 1, position: new THREE.Vector3(13, 20, 22), target: new THREE.Vector3(0, .2, 0) }
-  ] : [
-    { at: 0, position: new THREE.Vector3(22, 12, 25), target: new THREE.Vector3(0, 1.4, 0) },
-    { at: .48, position: new THREE.Vector3(14, 7.2, 16), target: new THREE.Vector3(1, 1.25, 2.1) },
-    { at: 1, position: new THREE.Vector3(7, 16, 14), target: new THREE.Vector3(0, .2, 0) }
-  ]
-  const segment = progress < .48 ? 0 : 1
-  const start = poses[segment]
-  const end = poses[segment + 1]
-  const local = clamp((progress - start.at) / (end.at - start.at))
-  const eased = local * local * (3 - 2 * local)
+  // Tiny warm points drift through the planting and become more visible at dusk.
+  const fireflyCount = 28
+  const fireflyPositions = new Float32Array(fireflyCount * 3)
+  const fireflyBasePositions = new Float32Array(fireflyCount * 3)
+  for (let index = 0; index < fireflyCount; index += 1) {
+    const angle = index * 2.399
+    const radius = 4.2 + (index % 5) * .82
+    const x = 8.2 + Math.cos(angle) * radius
+    const y = 1.1 + (index % 4) * .46
+    const z = 7.1 + Math.sin(angle) * radius
+    fireflyBasePositions.set([x, y, z], index * 3)
+    fireflyPositions.set([x, y, z], index * 3)
+  }
+  const fireflyGeometry = new THREE.BufferGeometry()
+  fireflyGeometry.setAttribute('position', new THREE.Float32BufferAttribute(fireflyPositions, 3))
+  const fireflyMaterial = new THREE.PointsMaterial({
+    color: '#f5d99e',
+    size: 2.1,
+    transparent: true,
+    opacity: .08,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    sizeAttenuation: false
+  })
+  const fireflies = new THREE.Points(fireflyGeometry, fireflyMaterial)
+  fireflies.name = 'Subtle garden fireflies'
+  architecture.add(fireflies)
+
   return {
-    position: start.position.clone().lerp(end.position, eased),
-    target: start.target.clone().lerp(end.target, eased)
+    architecture,
+    materials,
+    water,
+    palms,
+    ripples,
+    fireflies,
+    fireflyBasePositions
   }
 }
 
+const CAMERA_PATHS = {
+  desktop: {
+    position: new THREE.CatmullRomCurve3([
+      new THREE.Vector3(22, 12, 25),
+      new THREE.Vector3(19, 9, 22),
+      new THREE.Vector3(14, 7.2, 16),
+      new THREE.Vector3(7, 16, 14)
+    ], false, 'centripetal'),
+    target: new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 1.4, 0),
+      new THREE.Vector3(.4, 1.4, 1),
+      new THREE.Vector3(1, 1.25, 2.1),
+      new THREE.Vector3(0, .2, 0)
+    ], false, 'centripetal')
+  },
+  mobile: {
+    position: new THREE.CatmullRomCurve3([
+      new THREE.Vector3(29, 18, 33),
+      new THREE.Vector3(25, 14, 29),
+      new THREE.Vector3(20, 11, 23),
+      new THREE.Vector3(13, 20, 22)
+    ], false, 'centripetal'),
+    target: new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 1.7, .2),
+      new THREE.Vector3(.3, 1.6, 1.2),
+      new THREE.Vector3(1, 1.5, 2.1),
+      new THREE.Vector3(0, .2, 0)
+    ], false, 'centripetal')
+  }
+}
+
+function cameraPose(progress, smallScreen, positionTarget, lookTarget) {
+  const path = smallScreen ? CAMERA_PATHS.mobile : CAMERA_PATHS.desktop
+  const normalizedProgress = clamp(progress)
+  path.position.getPoint(normalizedProgress, positionTarget)
+  path.target.getPoint(normalizedProgress, lookTarget)
+}
 export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
   const mountRef = useRef(null)
   const sceneRef = useRef(null)
@@ -227,7 +303,17 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
   const [ready, setReady] = useState(false)
 
   useEffect(() => { nightRef.current = night }, [night])
-  useEffect(() => { progressRef.current = scrollProgress }, [scrollProgress])
+  useEffect(() => {
+    if (typeof scrollProgress === 'number') {
+      progressRef.current = scrollProgress
+      return undefined
+    }
+
+    progressRef.current = scrollProgress.get()
+    return scrollProgress.on('change', value => {
+      progressRef.current = value
+    })
+  }, [scrollProgress])
 
   useEffect(() => {
     const mount = mountRef.current
@@ -291,14 +377,19 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
       interiorGlow.position.set(1.2, 2.3, 2.45)
       scene.add(interiorGlow)
 
-      const { water, palms } = createArchitecture(scene)
+      const {
+        architecture, water, palms, ripples, fireflies, fireflyBasePositions
+      } = createArchitecture(scene)
       const waterPositions = water.geometry.attributes.position
       const baseWater = waterPositions.array.slice()
+      const fireflyPositions = fireflies.geometry.attributes.position
+      let waterAccumulator = 0
 
       const desiredTarget = new THREE.Vector3(0, 1.4, 0)
       const desiredPosition = new THREE.Vector3(22, 12, 25)
       const currentTarget = desiredTarget.clone()
       const currentPosition = desiredPosition.clone()
+      let elapsedTime = 0
 
       const resize = () => {
         if (disposed) return
@@ -332,12 +423,18 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         frame = 0
         if (disposed || !visible || document.hidden) return
 
-        const elapsed = clock.getElapsedTime()
-        const pose = reduceMotion ? cameraPose(0, smallScreen) : cameraPose(progressRef.current, smallScreen)
-        desiredPosition.copy(pose.position)
-        desiredTarget.copy(pose.target)
-        pointer.x = mix(pointer.x, pointer.targetX, .035)
-        pointer.y = mix(pointer.y, pointer.targetY, .035)
+        const delta = Math.min(clock.getDelta(), .05)
+        elapsedTime += delta
+        const elapsed = elapsedTime
+        cameraPose(
+          reduceMotion ? 0 : progressRef.current,
+          smallScreen,
+          desiredPosition,
+          desiredTarget
+        )
+        const pointerAlpha = 1 - Math.exp(-delta * 4.5)
+        pointer.x = mix(pointer.x, pointer.targetX, pointerAlpha)
+        pointer.y = mix(pointer.y, pointer.targetY, pointerAlpha)
 
         const drift = reduceMotion ? 0 : Math.sin(elapsed * .16) * .28
         currentPosition.set(
@@ -345,9 +442,17 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
           desiredPosition.y - pointer.y * .65 + (reduceMotion ? 0 : Math.sin(elapsed * .22) * .12),
           desiredPosition.z + pointer.x * -.85
         )
-        camera.position.lerp(currentPosition, reduceMotion ? .12 : .045)
-        currentTarget.lerp(desiredTarget, .055)
+        const cameraAlpha = 1 - Math.exp(-delta * (reduceMotion ? 14 : 4.6))
+        const targetAlpha = 1 - Math.exp(-delta * (reduceMotion ? 14 : 5.4))
+        camera.position.lerp(currentPosition, cameraAlpha)
+        currentTarget.lerp(desiredTarget, targetAlpha)
         camera.lookAt(currentTarget)
+
+        // A brief architectural lift-in gives the opening scene a deliberate reveal.
+        const reveal = reduceMotion ? 1 : clamp(elapsed / 1.7)
+        const revealEase = 1 - Math.pow(1 - reveal, 3)
+        architecture.position.y = -.42 * (1 - revealEase)
+        architecture.scale.y = .94 + .06 * revealEase
 
         const nightScene = nightRef.current
         const fogColor = nightScene ? '#15231c' : '#b9c1b4'
@@ -361,19 +466,44 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         interiorGlow.intensity = nightScene ? 5.2 : 2.1
 
         if (!reduceMotion) {
-          const positions = waterPositions.array
-          for (let index = 0; index < positions.length; index += 3) {
-            const x = baseWater[index]
-            const z = baseWater[index + 2]
-            positions[index + 1] = .035 * Math.sin(x * .7 + elapsed * .8) + .022 * Math.cos(z * 1.05 - elapsed * .65)
+          // Update the water mesh at 30Hz; camera and the rest of the scene remain fluid.
+          waterAccumulator += delta
+          if (waterAccumulator >= 1 / 30) {
+            const positions = waterPositions.array
+            for (let index = 0; index < positions.length; index += 3) {
+              const x = baseWater[index]
+              const z = baseWater[index + 2]
+              positions[index + 1] = .035 * Math.sin(x * .7 + elapsed * .8) + .022 * Math.cos(z * 1.05 - elapsed * .65)
+            }
+            waterPositions.needsUpdate = true
+            water.geometry.computeVertexNormals()
+            waterAccumulator = 0
           }
-          waterPositions.needsUpdate = true
-          water.geometry.computeVertexNormals()
+
           palms.forEach(palm => {
             palm.userData.crown.rotation.y = Math.sin(elapsed * .24 + palm.userData.phase) * .07
             palm.userData.crown.rotation.z = Math.sin(elapsed * .31 + palm.userData.phase) * .025
           })
+
+          for (let index = 0; index < ripples.length; index += 1) {
+            const ripple = ripples[index]
+            const wave = (elapsed * .19 + ripple.userData.phase) % 1
+            const scale = .34 + wave * 1.25
+            ripple.scale.set(scale, scale, scale)
+            ripple.material.opacity = (nightRef.current ? .2 : .09) * (1 - wave)
+          }
+
+          const particles = fireflyPositions.array
+          for (let index = 0; index < fireflyBasePositions.length; index += 3) {
+            const particle = index / 3
+            particles[index] = fireflyBasePositions[index] + Math.sin(elapsed * .34 + particle) * .24
+            particles[index + 1] = fireflyBasePositions[index + 1] + Math.sin(elapsed * .72 + particle * .7) * .2
+            particles[index + 2] = fireflyBasePositions[index + 2] + Math.cos(elapsed * .3 + particle) * .22
+          }
+          fireflyPositions.needsUpdate = true
         }
+
+        fireflies.material.opacity = nightRef.current ? .72 : .07
 
         renderer.render(scene, camera)
         frame = window.requestAnimationFrame(render)
