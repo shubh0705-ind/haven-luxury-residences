@@ -197,8 +197,12 @@ function createArchitecture(scene) {
   return { materials, water, palms }
 }
 
-function cameraPose(progress) {
-  const poses = [
+function cameraPose(progress, smallScreen = false) {
+  const poses = smallScreen ? [
+    { at: 0, position: new THREE.Vector3(27, 17, 32), target: new THREE.Vector3(0, 1.8, .2) },
+    { at: .48, position: new THREE.Vector3(20, 11, 23), target: new THREE.Vector3(1, 1.5, 2.1) },
+    { at: 1, position: new THREE.Vector3(13, 20, 22), target: new THREE.Vector3(0, .2, 0) }
+  ] : [
     { at: 0, position: new THREE.Vector3(22, 12, 25), target: new THREE.Vector3(0, 1.4, 0) },
     { at: .48, position: new THREE.Vector3(14, 7.2, 16), target: new THREE.Vector3(1, 1.25, 2.1) },
     { at: 1, position: new THREE.Vector3(7, 16, 14), target: new THREE.Vector3(0, .2, 0) }
@@ -220,6 +224,7 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
   const nightRef = useRef(night)
   const progressRef = useRef(scrollProgress)
   const [failed, setFailed] = useState(false)
+  const [ready, setReady] = useState(false)
 
   useEffect(() => { nightRef.current = night }, [night])
   useEffect(() => { progressRef.current = scrollProgress }, [scrollProgress])
@@ -244,11 +249,11 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
 
     try {
       const scene = new THREE.Scene()
+      scene.background = new THREE.Color('#b9c1b4')
       scene.fog = new THREE.FogExp2('#b9c1b4', .008)
-      const camera = new THREE.PerspectiveCamera(34, 1, .1, 180)
-      camera.position.set(22, 12, 25)
-
       const smallScreen = window.matchMedia('(max-width: 700px)').matches
+      const camera = new THREE.PerspectiveCamera(smallScreen ? 44 : 34, 1, .1, 180)
+      camera.position.set(22, 12, 25)
       renderer = new THREE.WebGLRenderer({
         alpha: true,
         antialias: !smallScreen,
@@ -256,6 +261,8 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         preserveDrawingBuffer: false
       })
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, smallScreen ? 1.15 : 1.5))
+      renderer.shadowMap.enabled = true
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap
       renderer.setSize(mount.clientWidth || window.innerWidth, mount.clientHeight || window.innerHeight, false)
       renderer.outputColorSpace = THREE.SRGBColorSpace
       renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -325,7 +332,7 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         if (disposed || !visible || document.hidden) return
 
         const elapsed = clock.getElapsedTime()
-        const pose = reduceMotion ? cameraPose(0) : cameraPose(progressRef.current)
+        const pose = reduceMotion ? cameraPose(0, smallScreen) : cameraPose(progressRef.current, smallScreen)
         desiredPosition.copy(pose.position)
         desiredTarget.copy(pose.target)
         pointer.x = mix(pointer.x, pointer.targetX, .035)
@@ -343,6 +350,7 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
 
         const nightScene = nightRef.current
         const fogColor = nightScene ? '#15231c' : '#b9c1b4'
+        scene.background.set(fogColor)
         scene.fog.color.set(fogColor)
         hemisphere.intensity = nightScene ? .58 : 2.2
         hemisphere.color.set(nightScene ? '#8d9a91' : '#f8f1df')
@@ -394,9 +402,11 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
       document.addEventListener('visibilitychange', visibilityHandler)
 
       sceneRef.current = { scene, renderer, camera }
+      setReady(true)
       startRender()
     } catch (error) {
       renderer?.dispose()
+      setReady(false)
       setFailed(true)
     }
 
@@ -424,7 +434,8 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
     }
   }, [])
 
-  return <div className={failed ? 'villa-hero-scene is-fallback' : 'villa-hero-scene'}>
+  const sceneClass = failed ? 'villa-hero-scene is-fallback' : ready ? 'villa-hero-scene is-ready' : 'villa-hero-scene'
+  return <div className={sceneClass}>
     <img className="villa-hero-fallback" src="/images/villa-exterior.webp" alt="Architectural concept of a contemporary tropical villa with a pool and planted garden"/>
     <div className="villa-hero-canvas" ref={mountRef}/>
     <span className="villa-hero-concept-note">REAL-TIME 3D CONCEPT · VISUALISATION ONLY</span>
