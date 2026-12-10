@@ -1,0 +1,419 @@
+import React, { useEffect, useRef, useState } from 'react'
+import * as THREE from 'three'
+
+const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value))
+const mix = (a, b, t) => a + (b - a) * t
+
+function box(scene, name, size, position, material, options = {}) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material)
+  mesh.name = name
+  mesh.position.set(...position)
+  mesh.castShadow = options.castShadow !== false
+  mesh.receiveShadow = options.receiveShadow !== false
+  scene.add(mesh)
+  return mesh
+}
+
+function addPalm(scene, materials, x, z, height, phase = 0) {
+  const palm = new THREE.Group()
+  palm.position.set(x, 0, z)
+  scene.add(palm)
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(.12, .25, height, 9, 7),
+    materials.timber
+  )
+  trunk.position.y = height / 2
+  trunk.rotation.z = x > 0 ? -.055 : .055
+  trunk.castShadow = true
+  palm.add(trunk)
+
+  const crown = new THREE.Group()
+  crown.position.y = height
+  palm.add(crown)
+
+  for (let index = 0; index < 9; index += 1) {
+    const angle = (Math.PI * 2 * index) / 9
+    const direction = new THREE.Vector3(Math.cos(angle), -.1, Math.sin(angle))
+    const start = new THREE.Vector3(0, 0, 0)
+    const middle = direction.clone().multiplyScalar(1.15).add(new THREE.Vector3(0, .22, 0))
+    const end = direction.clone().multiplyScalar(2.25).add(new THREE.Vector3(0, -.58, 0))
+    const curve = new THREE.CatmullRomCurve3([start, middle, end])
+    const leaf = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 9, .055, 5, false),
+      index % 2 ? materials.leaf : materials.leafLight
+    )
+    leaf.castShadow = true
+    crown.add(leaf)
+
+    for (let leaflet = 0; leaflet < 8; leaflet += 1) {
+      const t = .18 + leaflet * .095
+      const point = curve.getPoint(t)
+      const side = new THREE.Vector3(-direction.z, 0, direction.x).normalize()
+      const length = .42 * Math.sin(Math.PI * t) + .08
+      for (const sign of [-1, 1]) {
+        const blade = new THREE.Mesh(
+          new THREE.ConeGeometry(.075, length, 4),
+          materials.leaf
+        )
+        blade.position.copy(point).addScaledVector(side, sign * length * .45)
+        blade.position.y -= length * .24
+        blade.rotation.z = sign * -.8
+        blade.rotation.x = direction.z * .35
+        crown.add(blade)
+      }
+    }
+  }
+
+  palm.userData.crown = crown
+  palm.userData.phase = phase
+  return palm
+}
+
+function createWaterGeometry(width, depth, segmentsX = 46, segmentsZ = 26) {
+  const positions = []
+  const indices = []
+  for (let z = 0; z <= segmentsZ; z += 1) {
+    for (let x = 0; x <= segmentsX; x += 1) {
+      positions.push((x / segmentsX - .5) * width, 0, (z / segmentsZ - .5) * depth)
+    }
+  }
+  for (let z = 0; z < segmentsZ; z += 1) {
+    for (let x = 0; x < segmentsX; x += 1) {
+      const a = z * (segmentsX + 1) + x
+      const b = a + segmentsX + 1
+      indices.push(a, b, a + 1, b, b + 1, a + 1)
+    }
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+function createArchitecture(scene) {
+  const materials = {
+    ground: new THREE.MeshStandardMaterial({ color: '#89917c', roughness: 1 }),
+    stone: new THREE.MeshStandardMaterial({ color: '#d7cfbd', roughness: .9 }),
+    wall: new THREE.MeshStandardMaterial({ color: '#e9e2d3', roughness: .86 }),
+    wallShade: new THREE.MeshStandardMaterial({ color: '#b9b29f', roughness: .95 }),
+    timber: new THREE.MeshStandardMaterial({ color: '#76543c', roughness: .72 }),
+    timberLight: new THREE.MeshStandardMaterial({ color: '#a77b53', roughness: .72 }),
+    dark: new THREE.MeshStandardMaterial({ color: '#28352e', roughness: .8 }),
+    frame: new THREE.MeshStandardMaterial({ color: '#353c34', roughness: .62, metalness: .22 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: '#82a4a1', roughness: .14, metalness: .08, transparent: true, opacity: .52, transmission: .2, thickness: .18 }),
+    leaf: new THREE.MeshStandardMaterial({ color: '#395b43', roughness: .92 }),
+    leafLight: new THREE.MeshStandardMaterial({ color: '#71866a', roughness: 1 }),
+    warm: new THREE.MeshStandardMaterial({ color: '#d7b77c', roughness: .5, emissive: '#6c4d27', emissiveIntensity: .16 }),
+    sofa: new THREE.MeshStandardMaterial({ color: '#c9c1ae', roughness: .96 }),
+    fabric: new THREE.MeshStandardMaterial({ color: '#ded8c9', roughness: 1 })
+  }
+
+  // A quiet landscape plinth anchors the architectural concept.
+  box(scene, 'Landscape ground', [54, .42, 48], [0, -.34, 0], materials.ground, { castShadow: false })
+  box(scene, 'Arrival drive', [7.5, .08, 15], [-12, -.08, 7], materials.wallShade, { castShadow: false })
+  box(scene, 'Villa foundation', [15.2, .42, 9.3], [0, .04, -.6], materials.stone)
+  box(scene, 'Garden terrace', [17, .16, 7.4], [1.4, .28, 5.3], materials.timber)
+  box(scene, 'Stone terrace edge', [17.1, .2, .18], [1.4, .38, 9.02], materials.stone)
+
+  // Pool, coping and a separate animated water surface.
+  box(scene, 'Pool basin', [8.2, .48, 5.2], [10.8, -.02, 7.0], materials.dark)
+  box(scene, 'Pool base', [7.88, .08, 4.88], [10.8, .2, 7.0], materials.wallShade)
+  const waterGeometry = createWaterGeometry(7.72, 4.72)
+  const waterMaterial = new THREE.MeshPhysicalMaterial({
+    color: '#73a8a2', roughness: .16, metalness: .18, clearcoat: 1,
+    clearcoatRoughness: .08, transparent: true, opacity: .9
+  })
+  const water = new THREE.Mesh(waterGeometry, waterMaterial)
+  water.name = 'Reflecting pool water'
+  water.position.set(10.8, .28, 7)
+  water.receiveShadow = true
+  scene.add(water)
+  box(scene, 'Pool coping front', [8.6, .18, .22], [10.8, .4, 9.65], materials.stone)
+  box(scene, 'Pool coping rear', [8.6, .18, .22], [10.8, .4, 4.35], materials.stone)
+  box(scene, 'Pool coping left', [.22, .18, 5.3], [6.5, .4, 7], materials.stone)
+  box(scene, 'Pool coping right', [.22, .18, 5.3], [15.1, .4, 7], materials.stone)
+
+  // Ground floor, upper private wing, deep roof planes and overhangs.
+  box(scene, 'Main residence volume', [13.8, 3.35, 7.6], [-.6, 2.0, -.9], materials.wall)
+  box(scene, 'Stone entrance volume', [3.5, 2.7, 7.75], [-5.4, 1.65, -.9], materials.wallShade)
+  box(scene, 'Upper private wing', [8.5, 2.55, 6.15], [-2.1, 4.88, -1.15], materials.wall)
+  box(scene, 'Ground roof plane', [15.2, .3, 8.8], [-.6, 3.82, -.9], materials.dark)
+  box(scene, 'Upper roof plane', [9.0, .27, 6.6], [-2.1, 6.27, -1.15], materials.timber)
+  box(scene, 'Upper balcony slab', [9.2, .2, 1.8], [-2.1, 3.76, 3.0], materials.stone)
+  box(scene, 'Balcony fascia', [9.2, .24, .14], [-2.1, 3.68, 3.88], materials.timber)
+
+  // Floor-to-ceiling glass, slim mullions and layered timber screens.
+  box(scene, 'Garden-facing glazing', [9.6, 2.55, .08], [1.2, 1.93, 2.92], materials.glass, { castShadow: false })
+  box(scene, 'Living room dark frame', [9.9, 2.72, .1], [1.2, 1.93, 2.9], materials.frame, { castShadow: false })
+  box(scene, 'Glass inset', [9.55, 2.42, .12], [1.2, 1.93, 2.84], materials.glass, { castShadow: false })
+  for (const x of [-3.5, -1.2, 1.2, 3.6, 5.8]) {
+    box(scene, 'Glazing mullion', [.075, 2.55, .14], [x, 1.92, 2.9], materials.frame, { castShadow: false })
+  }
+  for (const x of [-5.7, -4.8, -3.9, -3.0, -2.1, -1.2]) {
+    box(scene, 'Vertical timber screen', [.11, 2.55, .18], [x, 1.95, -4.79], materials.timberLight)
+  }
+  for (const x of [-5.6, -3.8, -2.0, -.2, 1.6, 3.4]) {
+    box(scene, 'Terrace structural post', [.16, 2.95, .16], [x, 1.76, 3.0], materials.frame)
+  }
+  box(scene, 'Terrace beam', [13.2, .16, .2], [-.2, 3.18, 3.0], materials.timber)
+
+  // Fine balcony rails and entry sequence.
+  box(scene, 'Balcony glass', [8.9, .96, .06], [-2.1, 4.36, 3.86], materials.glass, { castShadow: false })
+  box(scene, 'Balcony top rail', [9.0, .055, .09], [-2.1, 4.87, 3.9], materials.frame, { castShadow: false })
+  for (let step = 0; step < 5; step += 1) {
+    box(scene, 'Entry step', [3.4, .12, .48], [-.2, .12 + step * .105, 3.55 + step * .46], materials.stone)
+  }
+  for (let step = 0; step < 8; step += 1) {
+    box(scene, 'Garden stepping stone', [1.0, .08, .72], [2.2 + (step % 2) * .18, .0, 8.8 + step * .95], materials.stone, { castShadow: false })
+  }
+
+  // Furniture gives the scene scale without implying a verified interior layout.
+  box(scene, 'Outdoor daybed base', [3.0, .42, 1.15], [3.0, .78, 6.3], materials.timber)
+  box(scene, 'Outdoor daybed cushion', [2.92, .2, 1.08], [3.0, 1.09, 6.3], materials.fabric)
+  box(scene, 'Lounge table', [1.0, .12, .72], [5.6, .85, 6.2], materials.stone)
+  box(scene, 'Lounge table pedestal', [.18, .62, .18], [5.6, .48, 6.2], materials.dark)
+  box(scene, 'Outdoor bench', [2.2, .25, .55], [6.0, .65, 8.1], materials.timber)
+  box(scene, 'Outdoor bench cushion', [2.14, .12, .5], [6.0, .84, 8.1], materials.sofa)
+
+  // Tropical canopy, understory and low architectural lighting.
+  const palms = [
+    addPalm(scene, materials, -13, -7, 6.2, .2),
+    addPalm(scene, materials, -11, 10, 5.3, 1.3),
+    addPalm(scene, materials, 17, -5, 6.5, 2.1),
+    addPalm(scene, materials, 17, 12, 5.5, 2.8),
+    addPalm(scene, materials, -17, 2, 5.2, 1.8)
+  ]
+
+  for (let index = 0; index < 32; index += 1) {
+    const angle = index * 2.399
+    const radius = 10 + (index % 5) * 1.1
+    const x = Math.cos(angle) * radius
+    const z = Math.sin(angle) * radius
+    if (Math.abs(x) < 8 && z > -5 && z < 9) continue
+    const shrub = new THREE.Mesh(
+      new THREE.SphereGeometry(.45 + (index % 4) * .09, 9, 7),
+      index % 2 ? materials.leaf : materials.leafLight
+    )
+    shrub.position.set(x, .3, z)
+    shrub.scale.y = .68
+    shrub.castShadow = true
+    shrub.receiveShadow = true
+    scene.add(shrub)
+  }
+
+  for (const [x, z] of [[-7, 5], [4, 10], [13, 10], [-10, -1], [8, -6]]) {
+    const lightBase = new THREE.Mesh(new THREE.CylinderGeometry(.08, .12, .55, 8), materials.dark)
+    lightBase.position.set(x, .28, z)
+    scene.add(lightBase)
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(.1, 8, 8), materials.warm)
+    lamp.position.set(x, .57, z)
+    scene.add(lamp)
+  }
+
+  return { materials, water, palms }
+}
+
+function cameraPose(progress) {
+  const poses = [
+    { at: 0, position: new THREE.Vector3(22, 12, 25), target: new THREE.Vector3(0, 1.4, 0) },
+    { at: .48, position: new THREE.Vector3(14, 7.2, 16), target: new THREE.Vector3(1, 1.25, 2.1) },
+    { at: 1, position: new THREE.Vector3(7, 16, 14), target: new THREE.Vector3(0, .2, 0) }
+  ]
+  const segment = progress < .48 ? 0 : 1
+  const start = poses[segment]
+  const end = poses[segment + 1]
+  const local = clamp((progress - start.at) / (end.at - start.at))
+  const eased = local * local * (3 - 2 * local)
+  return {
+    position: start.position.clone().lerp(end.position, eased),
+    target: start.target.clone().lerp(end.target, eased)
+  }
+}
+
+export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
+  const mountRef = useRef(null)
+  const sceneRef = useRef(null)
+  const nightRef = useRef(night)
+  const progressRef = useRef(scrollProgress)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => { nightRef.current = night }, [night])
+  useEffect(() => { progressRef.current = scrollProgress }, [scrollProgress])
+
+  useEffect(() => {
+    const mount = mountRef.current
+    if (!mount) return undefined
+
+    let renderer
+    let frame = 0
+    let resizeObserver
+    let visibilityObserver
+    let visible = true
+    let disposed = false
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 }
+    const clock = new THREE.Clock()
+
+    try {
+      const scene = new THREE.Scene()
+      scene.fog = new THREE.FogExp2('#b9c1b4', .008)
+      const camera = new THREE.PerspectiveCamera(34, 1, .1, 180)
+      camera.position.set(22, 12, 25)
+
+      const smallScreen = window.matchMedia('(max-width: 700px)').matches
+      renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: !smallScreen,
+        powerPreference: 'low-power',
+        preserveDrawingBuffer: false
+      })
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, smallScreen ? 1.15 : 1.5))
+      renderer.setSize(mount.clientWidth || window.innerWidth, mount.clientHeight || window.innerHeight, false)
+      renderer.outputColorSpace = THREE.SRGBColorSpace
+      renderer.toneMapping = THREE.ACESFilmicToneMapping
+      renderer.toneMappingExposure = 1.12
+      renderer.setClearColor(0x000000, 0)
+      renderer.domElement.setAttribute('aria-hidden', 'true')
+      renderer.domElement.className = 'villa-hero-webgl'
+      mount.appendChild(renderer.domElement)
+
+      const hemisphere = new THREE.HemisphereLight('#f8f1df', '#53634f', 2.2)
+      scene.add(hemisphere)
+      const sun = new THREE.DirectionalLight('#fff0d7', 3.15)
+      sun.position.set(-10, 17, 12)
+      sun.castShadow = true
+      sun.shadow.mapSize.set(smallScreen ? 512 : 1024, smallScreen ? 512 : 1024)
+      sun.shadow.camera.left = -28
+      sun.shadow.camera.right = 28
+      sun.shadow.camera.top = 28
+      sun.shadow.camera.bottom = -28
+      sun.shadow.bias = -.00025
+      scene.add(sun)
+
+      const ambient = new THREE.AmbientLight('#f4e9d6', .28)
+      scene.add(ambient)
+      const interiorGlow = new THREE.PointLight('#f4c98b', 3.2, 18, 2)
+      interiorGlow.position.set(1.2, 2.3, 2.45)
+      scene.add(interiorGlow)
+
+      const { water, palms } = createArchitecture(scene)
+      const waterPositions = water.geometry.attributes.position
+      const baseWater = waterPositions.array.slice()
+
+      const desiredTarget = new THREE.Vector3(0, 1.4, 0)
+      const desiredPosition = new THREE.Vector3(22, 12, 25)
+      const currentTarget = desiredTarget.clone()
+      const currentPosition = desiredPosition.clone()
+
+      const resize = () => {
+        if (disposed) return
+        const width = Math.max(1, mount.clientWidth || window.innerWidth)
+        const height = Math.max(1, mount.clientHeight || window.innerHeight)
+        camera.aspect = width / height
+        camera.updateProjectionMatrix()
+        renderer.setSize(width, height, false)
+      }
+      resizeObserver = new ResizeObserver(resize)
+      resizeObserver.observe(mount)
+      resize()
+
+      const onPointerMove = event => {
+        if (reduceMotion || window.matchMedia('(pointer: coarse)').matches) return
+        const rect = mount.getBoundingClientRect()
+        pointer.targetX = clamp((event.clientX - rect.left) / Math.max(rect.width, 1) - .5, -.5, .5)
+        pointer.targetY = clamp((event.clientY - rect.top) / Math.max(rect.height, 1) - .5, -.5, .5)
+      }
+      const onPointerLeave = () => { pointer.targetX = 0; pointer.targetY = 0 }
+      mount.addEventListener('pointermove', onPointerMove, { passive: true })
+      mount.addEventListener('pointerleave', onPointerLeave)
+
+      visibilityObserver = new IntersectionObserver(entries => {
+        visible = entries.some(entry => entry.isIntersecting)
+      }, { threshold: 0 })
+      visibilityObserver.observe(mount)
+
+      const render = () => {
+        if (disposed) return
+        frame = window.requestAnimationFrame(render)
+        if (!visible || document.hidden) return
+
+        const elapsed = clock.getElapsedTime()
+        const pose = reduceMotion ? cameraPose(0) : cameraPose(progressRef.current)
+        desiredPosition.copy(pose.position)
+        desiredTarget.copy(pose.target)
+        pointer.x = mix(pointer.x, pointer.targetX, .035)
+        pointer.y = mix(pointer.y, pointer.targetY, .035)
+
+        const drift = reduceMotion ? 0 : Math.sin(elapsed * .16) * .28
+        currentPosition.set(
+          desiredPosition.x + pointer.x * 1.15 + drift,
+          desiredPosition.y - pointer.y * .65 + (reduceMotion ? 0 : Math.sin(elapsed * .22) * .12),
+          desiredPosition.z + pointer.x * -.85
+        )
+        camera.position.lerp(currentPosition, reduceMotion ? .12 : .045)
+        currentTarget.lerp(desiredTarget, .055)
+        camera.lookAt(currentTarget)
+
+        const nightScene = nightRef.current
+        const fogColor = nightScene ? '#15231c' : '#b9c1b4'
+        scene.fog.color.set(fogColor)
+        hemisphere.intensity = nightScene ? .58 : 2.2
+        hemisphere.color.set(nightScene ? '#8d9a91' : '#f8f1df')
+        sun.intensity = nightScene ? .92 : 3.15
+        sun.color.set(nightScene ? '#d4ad78' : '#fff0d7')
+        ambient.intensity = nightScene ? .42 : .28
+        interiorGlow.intensity = nightScene ? 5.2 : 2.1
+
+        if (!reduceMotion) {
+          const positions = waterPositions.array
+          for (let index = 0; index < positions.length; index += 3) {
+            const x = baseWater[index]
+            const z = baseWater[index + 2]
+            positions[index + 1] = .035 * Math.sin(x * .7 + elapsed * .8) + .022 * Math.cos(z * 1.05 - elapsed * .65)
+          }
+          waterPositions.needsUpdate = true
+          water.geometry.computeVertexNormals()
+          palms.forEach(palm => {
+            palm.userData.crown.rotation.y = Math.sin(elapsed * .24 + palm.userData.phase) * .07
+            palm.userData.crown.rotation.z = Math.sin(elapsed * .31 + palm.userData.phase) * .025
+          })
+        }
+
+        renderer.render(scene, camera)
+      }
+      render()
+      sceneRef.current = { scene, renderer, camera }
+    } catch (error) {
+      renderer?.dispose()
+      setFailed(true)
+    }
+
+    return () => {
+      disposed = true
+      window.cancelAnimationFrame(frame)
+      resizeObserver?.disconnect()
+      visibilityObserver?.disconnect()
+      mount.removeEventListener('pointermove', () => {})
+      if (sceneRef.current?.scene) {
+        sceneRef.current.scene.traverse(object => {
+          object.geometry?.dispose()
+          if (object.material) {
+            const materials = Array.isArray(object.material) ? object.material : [object.material]
+            materials.forEach(material => material.dispose())
+          }
+        })
+      }
+      renderer?.dispose()
+      if (renderer?.domElement && mount.contains(renderer.domElement)) mount.removeChild(renderer.domElement)
+      sceneRef.current = null
+    }
+  }, [])
+
+  return <div className={failed ? 'villa-hero-scene is-fallback' : 'villa-hero-scene'}>
+    <img className="villa-hero-fallback" src="/images/villa-exterior.webp" alt="Architectural concept of a contemporary tropical villa with a pool and planted garden"/>
+    <div className="villa-hero-canvas" ref={mountRef}/>
+    <span className="villa-hero-concept-note">REAL-TIME 3D CONCEPT · VISUALISATION ONLY</span>
+  </div>
+}
