@@ -523,3 +523,22 @@ body{background:var(--haven-paper);color:var(--haven-ink)}
   .hero-sticky-stage .hero-scroll svg{animation:none}
   .room-photo img,.gallery-tile img,.interior-photo img{transition:none}
 }
+
+
+/* Blender-created stone residence hero media */
+.hero-sticky-stage .hero-villa-film,
+.hero-sticky-stage .hero-villa-poster{
+  position:absolute;inset:0;z-index:0;display:block;
+  width:100%;height:100%;object-fit:cover;object-position:center 48%;
+}
+.hero-sticky-stage .hero-villa-film{
+  filter:saturate(.94) contrast(1.035);
+}
+.hero-sticky-stage .hero-villa-poster{
+  filter:saturate(.94) contrast(1.035);
+}
+.hero-sticky-stage .hero-vignette{z-index:2}
+@media(max-width:760px){
+  .hero-sticky-stage .hero-villa-film,
+  .hero-sticky-stage .hero-villa-poster{object-position:53% center}
+}
