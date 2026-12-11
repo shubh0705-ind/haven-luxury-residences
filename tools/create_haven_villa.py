@@ -238,7 +238,7 @@ bpy.ops.export_scene.gltf(filepath=str(MODEL_DIR / "haven-original-villa.glb"),
 # Embedding the buffer keeps deployment to Vercel as a single static asset.
 temporary_gltf = MODEL_DIR / "haven-original-villa-export.gltf"
 bpy.ops.export_scene.gltf(filepath=str(temporary_gltf), export_format="GLTF_SEPARATE",
-                          use_selection=True, export_apply=True, export_yup=True, export_texcoords=False)
+                          use_selection=True, export_apply=True, export_yup=True, export_texcoords=False, export_materials="EXPORT")
 gltf = json.loads(temporary_gltf.read_text())
 for buffer in gltf.get("buffers", []):
     uri = buffer.get("uri")
