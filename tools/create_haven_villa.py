@@ -39,15 +39,7 @@ def material(name, color, roughness=0.75, metallic=0.0, transmission=0.0, textur
         links.new(texcoord.outputs["Generated"], noise.inputs["Vector"])
         links.new(noise.outputs["Fac"], bump.inputs["Height"])
         links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
-        if transmission == 0:
-            ramp = nodes.new("ShaderNodeValToRGB")
-            ramp.color_ramp.elements[0].position = 0.2
-            ramp.color_ramp.elements[0].color = (color[0] * 0.78, color[1] * 0.78, color[2] * 0.78, 1)
-            ramp.color_ramp.elements[1].position = 0.8
-            ramp.color_ramp.elements[1].color = (min(1, color[0] * 1.16), min(1, color[1] * 1.16), min(1, color[2] * 1.16), 1)
-            links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
-            links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
-    return mat
+        # Keep Base Color as a glTF-exportable constant; the web shader adds spatial variation.\n    return mat
 
 ivory = material("Ivory limestone", (.72, .69, .61), .84, texture_scale=18, bump_strength=.19)
 concrete = material("Board-formed concrete", (.37, .39, .36), .9, texture_scale=12, bump_strength=.24)
