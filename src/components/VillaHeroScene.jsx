@@ -328,6 +328,9 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
     let disposed = false
     let pointerMoveHandler = null
     let pointerLeaveHandler = null
+    let villaWater = null
+    let villaWaterBase = null
+    let palmCrowns = []
     let resizeHandler = null
     let visibilityHandler = null
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -374,6 +377,12 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
 
       const ambient = new THREE.AmbientLight('#f4e9d6', .28)
       scene.add(ambient)
+      const coolFill = new THREE.DirectionalLight('#c8d9d5', .62)
+      coolFill.position.set(16, 9, -12)
+      scene.add(coolFill)
+      const gardenBounce = new THREE.PointLight('#d6a875', .85, 25, 2)
+      gardenBounce.position.set(10, 3.2, 8)
+      scene.add(gardenBounce)
       const interiorGlow = new THREE.PointLight('#f4c98b', 3.2, 18, 2)
       interiorGlow.position.set(1.2, 2.3, 2.45)
       scene.add(interiorGlow)
@@ -397,10 +406,19 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         water.visible = false
         ripples.forEach(ripple => { ripple.visible = false })
         gltf.scene.name = 'HAVEN original Blender villa'
+        palmCrowns = []
+        villaWater = null
         gltf.scene.traverse(object => {
           if (object.isMesh) {
             object.castShadow = true
             object.receiveShadow = true
+            if (object.name === 'Reflecting pool water') {
+              villaWater = object
+              villaWaterBase = object.geometry.attributes.position.array.slice()
+            }
+          }
+          if (object.name.startsWith('Palm Crown')) {
+            palmCrowns.push({ object, phase: palmCrowns.length * .83, base: object.rotation.z })
           }
         })
         scene.add(gltf.scene)
@@ -481,6 +499,24 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         architecture.position.y = -.42 * (1 - revealEase)
         architecture.scale.y = .94 + .06 * revealEase
 
+        if (villaWater && villaWaterBase && !reduceMotion && elapsedTime % (1 / 30) < delta) {
+          const positions = villaWater.geometry.attributes.position
+          for (let index = 0; index < positions.array.length; index += 3) {
+            const x = villaWaterBase[index]
+            const y = villaWaterBase[index + 1]
+            positions.array[index + 2] = villaWaterBase[index + 2]
+              + .025 * Math.sin(x * 1.7 + elapsed * .9)
+              + .014 * Math.cos(y * 2.1 - elapsed * .7)
+          }
+          positions.needsUpdate = true
+          villaWater.geometry.computeVertexNormals()
+        }
+        if (!reduceMotion) {
+          palmCrowns.forEach(({ object, phase, base }) => {
+            object.rotation.z = base + Math.sin(elapsed * .28 + phase) * .018
+            object.rotation.y = Math.cos(elapsed * .22 + phase) * .025
+          })
+        }
         const nightScene = nightRef.current
         const fogColor = nightScene ? '#15231c' : '#b9c1b4'
         scene.background.set(fogColor)
@@ -490,6 +526,8 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         sun.intensity = nightScene ? .92 : 3.15
         sun.color.set(nightScene ? '#d4ad78' : '#fff0d7')
         ambient.intensity = nightScene ? .42 : .28
+        coolFill.intensity = nightScene ? .22 : .62
+        gardenBounce.intensity = nightScene ? 1.7 : .55
         interiorGlow.intensity = nightScene ? 5.2 : 2.1
 
         if (!reduceMotion) {
