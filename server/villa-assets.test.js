@@ -10,11 +10,14 @@ test('HAVEN villa glTF is self-contained and structurally valid', async () => {
   const asset = JSON.parse(await readFile(model, 'utf8'))
   assert.equal(asset.asset.version, '2.0')
   assert.equal(asset.scenes.length, 1)
-  assert.ok(asset.meshes[0].primitives.length >= 5)
+  assert.ok(asset.meshes.reduce((count, mesh) => count + mesh.primitives.length, 0) >= 5)
+  assert.ok(asset.nodes.some(node => node.name?.startsWith('Palm Crown')))
+  assert.ok(asset.animations?.length > 0)
+  assert.ok(asset.meshes.some(mesh => mesh.name === 'Reflecting pool water'))
   assert.ok(asset.buffers[0].uri.startsWith('data:application/octet-stream;base64,'))
   const encoded = asset.buffers[0].uri.split(',')[1]
   assert.equal(Buffer.from(encoded, 'base64').byteLength, asset.buffers[0].byteLength)
-  for (const primitive of asset.meshes[0].primitives) {
+  for (const primitive of asset.meshes.flatMap(mesh => mesh.primitives)) {
     assert.ok(asset.accessors[primitive.attributes.POSITION])
     assert.ok(asset.accessors[primitive.attributes.NORMAL])
     assert.ok(asset.accessors[primitive.indices])
