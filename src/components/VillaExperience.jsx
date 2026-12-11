@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RotateCcw, Sun, Moon, Move3D } from 'lucide-react'
 
@@ -173,8 +172,7 @@ export default function VillaExperience() {
       createVillaScene(fallbackScene)
       scene.add(fallbackScene)
       const loader = new GLTFLoader()
-      loader.setMeshoptDecoder(MeshoptDecoder)
-      loader.load('/models/haven-original-villa.glb', gltf => {
+      loader.load('/models/haven-original-villa.gltf', gltf => {
         fallbackScene.visible = false
         gltf.scene.name = 'HAVEN original Blender villa'
         gltf.scene.traverse(object => {
