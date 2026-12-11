@@ -220,7 +220,8 @@ static_meshes = [obj for obj in scene.objects
                  if obj.type == "MESH" and obj is not pool_mesh and obj not in palm_fronds]
 static_by_material = {}
 for obj in static_meshes:
-    material_name = obj.data.materials[0].name if obj.data.materials else stone.name
+    material_slot = next((item for item in obj.data.materials if item is not None), None)
+    material_name = material_slot.name if material_slot else stone.name
     static_by_material.setdefault(material_name, []).append(obj)
 
 architecture_meshes = []
