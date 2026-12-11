@@ -7,8 +7,8 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "concurrently -k -s first \"node server/api.js\" \"vite --host 127.0.0.1\"",
-    "build": "vite build",
+    "dev": "node scripts/prepare-media.mjs && concurrently -k -s first \"node server/api.js\" \"vite --host 127.0.0.1\"",
+    "build": "node scripts/prepare-media.mjs && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "start": "node server/index.js",
     "test": "node --test server/*.test.js"
