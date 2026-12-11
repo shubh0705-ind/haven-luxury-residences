@@ -11,26 +11,52 @@ RENDER_DIR.mkdir(parents=True, exist_ok=True)
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 
-def material(name, color, roughness=0.75, metallic=0.0, transmission=0.0):
+def material(name, color, roughness=0.75, metallic=0.0, transmission=0.0, texture_scale=5.0, bump_strength=0.12):
     mat = bpy.data.materials.new(name)
     mat.diffuse_color = (*color, 1)
     mat.use_nodes = True
-    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    bsdf = nodes.get("Principled BSDF")
     bsdf.inputs["Base Color"].default_value = (*color, 1)
     bsdf.inputs["Roughness"].default_value = roughness
     bsdf.inputs["Metallic"].default_value = metallic
     if "Transmission Weight" in bsdf.inputs:
         bsdf.inputs["Transmission Weight"].default_value = transmission
+    if "IOR" in bsdf.inputs:
+        bsdf.inputs["IOR"].default_value = 1.46
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 0.18 if transmission == 0 else 0.32
+    if texture_scale > 0 and bump_strength > 0:
+        texcoord = nodes.new("ShaderNodeTexCoord")
+        noise = nodes.new("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value = texture_scale
+        noise.inputs["Detail"].default_value = 4.0
+        noise.inputs["Roughness"].default_value = 0.72
+        bump = nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = bump_strength
+        bump.inputs["Distance"].default_value = 0.075
+        links.new(texcoord.outputs["Generated"], noise.inputs["Vector"])
+        links.new(noise.outputs["Fac"], bump.inputs["Height"])
+        links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+        if transmission == 0:
+            ramp = nodes.new("ShaderNodeValToRGB")
+            ramp.color_ramp.elements[0].position = 0.2
+            ramp.color_ramp.elements[0].color = (color[0] * 0.78, color[1] * 0.78, color[2] * 0.78, 1)
+            ramp.color_ramp.elements[1].position = 0.8
+            ramp.color_ramp.elements[1].color = (min(1, color[0] * 1.16), min(1, color[1] * 1.16), min(1, color[2] * 1.16), 1)
+            links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
+            links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
     return mat
 
-ivory = material("Ivory limestone", (.72, .69, .61), .84)
-concrete = material("Board-formed concrete", (.37, .39, .36), .9)
-teak = material("Natural teak", (.27, .13, .065), .6)
+ivory = material("Ivory limestone", (.72, .69, .61), .84, texture_scale=18, bump_strength=.19)
+concrete = material("Board-formed concrete", (.37, .39, .36), .9, texture_scale=12, bump_strength=.24)
+teak = material("Natural teak", (.27, .13, .065), .58, texture_scale=4.5, bump_strength=.2)
 bronze = material("Bronze metal", (.05, .07, .06), .32, .7)
-glass = material("Low-iron glazing", (.22, .42, .44), .15, .1, .55)
-water = material("Pool water", (.025, .24, .28), .12, .18, .18)
-foliage = material("Tropical foliage", (.08, .23, .11), .95)
-stone = material("Pale limestone paving", (.62, .58, .49), .9)
+glass = material("Low-iron glazing", (.22, .42, .44), .12, .08, .62, 0, 0)
+water = material("Pool water", (.025, .24, .28), .1, .16, .22, 3.2, .055)
+foliage = material("Tropical foliage", (.08, .23, .11), .95, texture_scale=7, bump_strength=.28)
+stone = material("Pale limestone paving", (.62, .58, .49), .9, texture_scale=24, bump_strength=.14)
 
 def cube(name, location, dimensions, mat, bevel=0):
     bpy.ops.mesh.primitive_cube_add(size=1, location=location)
