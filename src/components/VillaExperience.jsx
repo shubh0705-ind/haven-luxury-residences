@@ -257,7 +257,7 @@ export default function VillaExperience() {
             }
           }
           if (object.name.startsWith('Palm Crown')) {
-            palmCrowns.push({ object, phase: palmCrowns.length * .83, base: object.rotation.z })
+            palmCrowns.push({ object, phase: palmCrowns.length * .83, base: object.rotation.x })
           }
         })
         scene.add(gltf.scene)
