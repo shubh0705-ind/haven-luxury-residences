@@ -1,0 +1,63 @@
+name: Generate HAVEN Blender assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - tools/create_haven_villa.py
+      - .github/workflows/generate-villa-assets.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: haven-blender-assets
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Generate editable scene and web exports
+        run: blender --background --python tools/create_haven_villa.py
+
+      - name: Verify self-contained glTF
+        run: |
+          python3 - <<'PY'
+          import base64, json
+          from pathlib import Path
+          path = Path("public/models/haven-original-villa.gltf")
+          asset = json.loads(path.read_text())
+          assert asset["asset"]["version"] == "2.0"
+          assert len(asset["meshes"][0]["primitives"]) >= 5
+          buffer = asset["buffers"][0]
+          assert buffer["uri"].startswith("data:application/octet-stream;base64,")
+          binary = base64.b64decode(buffer["uri"].split(",", 1)[1])
+          assert len(binary) == buffer["byteLength"]
+          print(f"Validated {len(binary)} embedded bytes and {len(asset['meshes'][0]['primitives'])} material primitives")
+          PY
+
+      - name: Commit generated Blender deliverables
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/models/haven-original-villa.blend public/models/haven-original-villa.glb public/models/haven-original-villa.gltf public/renders/haven-villa-preview.png
+          if git diff --cached --quiet; then
+            echo "Generated villa assets are already up to date."
+          else
+            git commit -m "chore: regenerate Blender villa assets"
+            git push origin HEAD:main
+          fi
