@@ -218,11 +218,11 @@ for x in [-5.4, -3.9, -2.4, -.9, .6, 2.1]:
 bpy.ops.wm.save_as_mainfile(filepath=str(MODEL_DIR / "haven-original-villa.blend"))
 bpy.ops.render.render(write_still=True)
 bpy.ops.object.select_all(action="DESELECT")
-meshes = [obj for obj in scene.objects if obj.type == "MESH"]
-for obj in meshes:
+export_objects = [obj for obj in scene.objects
+                  if obj.type == "MESH" or obj.name.startswith("Palm Crown")]
+for obj in export_objects:
     obj.select_set(True)
-bpy.context.view_layer.objects.active = meshes[0]
-bpy.ops.object.join()
+bpy.context.view_layer.objects.active = next(obj for obj in export_objects if obj.type == "MESH")
 bpy.ops.export_scene.gltf(filepath=str(MODEL_DIR / "haven-original-villa.glb"),
                           export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_texcoords=False)
 
