@@ -43,9 +43,13 @@ jobs:
           path = Path("public/models/haven-original-villa.gltf")
           asset = json.loads(path.read_text())
           assert asset["asset"]["version"] == "2.0"
+          assert len(asset.get("materials", [])) == 8, "Expected eight explicit glTF PBR materials"
+          material_names = {material.get("name") for material in asset["materials"]}
+          assert {"Ivory limestone", "Board-formed concrete", "Natural teak", "Bronze metal", "Low-iron glazing", "Pool water", "Tropical foliage", "Pale limestone paving"} <= material_names
           assert sum(len(mesh["primitives"]) for mesh in asset["meshes"]) >= 5
           assert any(node.get("name", "").startswith("Palm Crown") for node in asset.get("nodes", []))
           assert asset.get("animations"), "Palm crown animation is missing"
+          assert any(node.get("name") == "Reflecting pool water" for node in asset.get("nodes", []))
           buffer = asset["buffers"][0]
           assert buffer["uri"].startswith("data:application/octet-stream;base64,")
           binary = base64.b64decode(buffer["uri"].split(",", 1)[1])
