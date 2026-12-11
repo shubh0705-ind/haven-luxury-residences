@@ -74,8 +74,11 @@ function Brand() {
 
 function Header({ onEnquire }) {
   const [menu, setMenu] = useState(false)
+  const { scrollY } = useScroll()
+  const [scrolled, setScrolled] = useState(() => scrollY.get() > 72)
+  useMotionValueEvent(scrollY, 'change', latest => setScrolled(latest > 72))
   const links = [['The villa', '#villa'], ['Architecture', '#architecture'], ['3D tour', '#3d-tour'], ['Interiors', '#interiors'], ['Experiences', '#experiences'], ['Gallery', '#gallery'], ['Location', '#location'], ['Contact', '#contact']]
-  return <header className="header">
+  return <header className={scrolled ? 'header header-scrolled' : 'header'}>
     <Brand/>
     <nav id="primary-navigation" className={`nav ${menu ? 'nav-open' : ''}`}>
       {links.map(([label, href]) => <a key={href} href={href} onClick={() => setMenu(false)}>{label}</a>)}
