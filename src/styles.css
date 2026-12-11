@@ -216,3 +216,6 @@
 /* Keep the expanded exterior camera controls usable on touch layouts. */
 .villa-3d-controls{flex-wrap:wrap}
 @media(max-width:700px){.villa-3d-controls button{flex:1 1 calc(50% - 8px);justify-content:center}}
+
+/* The pinned gallery viewport owns clipping; keep the section itself visible to ScrollTrigger. */
+.gallery-section{overflow:visible}
