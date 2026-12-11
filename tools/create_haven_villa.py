@@ -142,13 +142,13 @@ for obj in meshes:
 bpy.context.view_layer.objects.active = meshes[0]
 bpy.ops.object.join()
 bpy.ops.export_scene.gltf(filepath=str(MODEL_DIR / "haven-original-villa.glb"),
-                          export_format="GLB", use_selection=True, export_apply=True, export_yup=True)
+                          export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_texcoords=False)
 
 # Export a self-contained glTF for the website as well as the binary GLB.
 # Embedding the buffer keeps deployment to Vercel as a single static asset.
 temporary_gltf = MODEL_DIR / "haven-original-villa-export.gltf"
 bpy.ops.export_scene.gltf(filepath=str(temporary_gltf), export_format="GLTF_SEPARATE",
-                          use_selection=True, export_apply=True, export_yup=True)
+                          use_selection=True, export_apply=True, export_yup=True, export_texcoords=False)
 gltf = json.loads(temporary_gltf.read_text())
 for buffer in gltf.get("buffers", []):
     uri = buffer.get("uri")
