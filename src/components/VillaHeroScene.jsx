@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 
 const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value))
 const mix = (a, b, t) => a + (b - a) * t
@@ -383,8 +382,7 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         architecture, water, palms, ripples, fireflies, fireflyBasePositions
       } = createArchitecture(scene)
       const gltfLoader = new GLTFLoader()
-      gltfLoader.setMeshoptDecoder(MeshoptDecoder)
-      gltfLoader.load('/models/haven-original-villa.glb', gltf => {
+      gltfLoader.load('/models/haven-original-villa.gltf', gltf => {
         if (disposed) {
           gltf.scene.traverse(object => {
             object.geometry?.dispose()
@@ -396,6 +394,8 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
           return
         }
         architecture.visible = false
+        water.visible = false
+        ripples.forEach(ripple => { ripple.visible = false })
         gltf.scene.name = 'HAVEN original Blender villa'
         gltf.scene.traverse(object => {
           if (object.isMesh) {
