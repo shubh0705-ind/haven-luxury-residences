@@ -4,6 +4,60 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RotateCcw, Sun, Moon, Move3D } from 'lucide-react'
 
+function addArchitecturalSurfaceDetail(material) {
+  if (!material?.isMeshStandardMaterial || material.transparent) return
+  const name = (material.name || '').toLowerCase()
+  const isTimber = name.includes('teak') || name.includes('wood')
+  const isConcrete = name.includes('concrete')
+  const scale = isTimber ? 3.8 : isConcrete ? 2.4 : name.includes('foliage') ? 4.6 : 5.2
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <common>',
+      '#include <common>\\nvarying vec3 vHavenWorldPosition;'
+    )
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <worldpos_vertex>',
+      '#include <worldpos_vertex>\\nvHavenWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+    )
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <common>',
+      `#include <common>
+varying vec3 vHavenWorldPosition;
+float havenHash(vec3 p) {
+  p = fract(p * 0.3183099 + vec3(0.1));
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float havenNoise(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(havenHash(i), havenHash(i + vec3(1,0,0)), f.x),
+        mix(havenHash(i + vec3(0,1,0)), havenHash(i + vec3(1,1,0)), f.x), f.y),
+    mix(mix(havenHash(i + vec3(0,0,1)), havenHash(i + vec3(1,0,1)), f.x),
+        mix(havenHash(i + vec3(0,1,1)), havenHash(i + vec3(1,1,1)), f.x), f.y), f.z
+  );
+}`
+    )
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+float havenSurfaceNoise = havenNoise(vHavenWorldPosition * ${scale.toFixed(1)});
+${isTimber
+  ? 'float havenWoodGrain = 0.5 + 0.5 * sin(vHavenWorldPosition.x * 13.0 + havenSurfaceNoise * 3.2);\\ndiffuseColor.rgb *= mix(0.89, 1.09, havenWoodGrain);'
+  : 'diffuseColor.rgb *= mix(0.91, 1.09, havenSurfaceNoise);'}`
+    )
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',
+      `#include <roughnessmap_fragment>
+roughnessFactor = clamp(roughnessFactor + (havenSurfaceNoise - 0.5) * 0.08, 0.12, 1.0);`
+    )
+  }
+  material.customProgramCacheKey = () => `haven-pbr-${name}-${scale}`
+  material.needsUpdate = true
+}
+
 function createVillaScene(scene) {
   const materials = {
     ground: new THREE.MeshStandardMaterial({ color: '#8b927a', roughness: 1 }),
@@ -195,6 +249,8 @@ export default function VillaExperience() {
           if (object.isMesh) {
             object.castShadow = true
             object.receiveShadow = true
+            const surfaceMaterials = Array.isArray(object.material) ? object.material : [object.material]
+            surfaceMaterials.forEach(addArchitecturalSurfaceDetail)
             if (object.name === 'Reflecting pool water') {
               villaWater = object
               villaWaterBase = object.geometry.attributes.position.array.slice()
