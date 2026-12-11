@@ -1,11 +1,11 @@
 # HAVEN 3D villa development
 
-The original architectural concept is authored in Blender with an editable scene, cinematic camera animation, tropical landscaping, limestone, concrete, teak, bronze glazing and reflecting pool. The Blender generator is `tools/create_haven_villa.py`.
+The original architectural concept is authored in Blender with an editable scene, cinematic camera animation, layered tropical planting, procedural PBR limestone / concrete / teak / foliage textures, bronze glazing, a subdivided reflecting pool surface, and keyframed palm crowns. The Blender generator is `tools/create_haven_villa.py`.
 
 ## Web integration
 - `public/models/haven-original-villa.gltf` is the self-contained web-ready glTF consumed by Three.js. The Blender generator creates this file directly by embedding its exported binary buffer.
-- `VillaHeroScene.jsx` loads the model into the cinematic hero and keeps the procedural scene as a fallback.
-- `VillaExperience.jsx` loads the same model into the OrbitControls explorer.
+- `VillaHeroScene.jsx` loads the model into the cinematic hero, layers soft fill / garden bounce lighting, animates the exported pool surface and palm crowns, and keeps the procedural scene as a fallback.
+- `VillaExperience.jsx` loads the same model into the OrbitControls explorer and animates the pool surface and palm crowns while users inspect it.
 - GLTFLoader handles the uncompressed glTF asset; no mesh decoder is required.
 
 ## Regenerate Blender exports
