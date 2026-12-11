@@ -217,12 +217,28 @@ for x in [-5.4, -3.9, -2.4, -.9, .6, 2.1]:
 
 bpy.ops.wm.save_as_mainfile(filepath=str(MODEL_DIR / "haven-original-villa.blend"))
 bpy.ops.render.render(write_still=True)
+# Merge static architecture and planting into one multi-material mesh to reduce draw calls.
+palm_crowns = [obj for obj in scene.objects
+               if obj.type == "EMPTY" and obj.name.startswith("Palm Crown")]
+palm_fronds = [obj for obj in scene.objects
+               if obj.type == "MESH" and obj.parent in palm_crowns]
+pool_mesh = next(obj for obj in scene.objects
+                 if obj.type == "MESH" and obj.name == "Reflecting pool water")
+static_meshes = [obj for obj in scene.objects
+                 if obj.type == "MESH" and obj is not pool_mesh and obj not in palm_fronds]
 bpy.ops.object.select_all(action="DESELECT")
-export_objects = [obj for obj in scene.objects
-                  if obj.type == "MESH" or obj.name.startswith("Palm Crown")]
+for obj in static_meshes:
+    obj.select_set(True)
+bpy.context.view_layer.objects.active = static_meshes[0]
+bpy.ops.object.join()
+architecture_mesh = bpy.context.object
+architecture_mesh.name = "HAVEN Architecture and Landscape"
+
+bpy.ops.object.select_all(action="DESELECT")
+export_objects = [architecture_mesh, pool_mesh] + palm_crowns + palm_fronds
 for obj in export_objects:
     obj.select_set(True)
-bpy.context.view_layer.objects.active = next(obj for obj in export_objects if obj.type == "MESH")
+bpy.context.view_layer.objects.active = architecture_mesh
 bpy.ops.export_scene.gltf(filepath=str(MODEL_DIR / "haven-original-villa.glb"),
                           export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_texcoords=False)
 
