@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: haven-blender-assets
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   generate:
@@ -28,8 +28,9 @@ jobs:
 
       - name: Install Blender
         run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          timeout 180 sudo apt-get update -qq
+          timeout 300 sudo apt-get install -y blender python3-numpy
+          blender --version | head -2
 
       - name: Generate editable scene and web exports
         run: blender --background --python tools/create_haven_villa.py
