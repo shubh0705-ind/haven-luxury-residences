@@ -10,6 +10,7 @@ export default function Preloader({ onComplete }) {
     if (!overlay) return undefined
 
     let active = true
+    let exiting = false
     let timeline
     const poster = new Image()
     poster.src = '/images/villa-exterior.webp'
@@ -19,7 +20,8 @@ export default function Preloader({ onComplete }) {
     const fontsReady = document.fonts?.ready || Promise.resolve()
 
     const exit = () => {
-      if (!active) return
+      if (!active || exiting) return
+      exiting = true
       timeline = gsap.timeline({ onComplete: () => onComplete(false) })
       timeline
         .to(progressRef.current, { scaleX: 1, duration: 0.28, ease: 'power2.out' })
