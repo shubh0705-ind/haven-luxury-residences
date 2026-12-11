@@ -11,11 +11,11 @@ function addArchitecturalSurfaceDetail(material) {
   material.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace(
       '#include <common>',
-      '#include <common>\\nvarying vec3 vHavenWorldPosition;'
+      '#include <common>\nvarying vec3 vHavenWorldPosition;'
     )
     shader.vertexShader = shader.vertexShader.replace(
       '#include <worldpos_vertex>',
-      '#include <worldpos_vertex>\\nvHavenWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+      '#include <worldpos_vertex>\nvHavenWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;'
     )
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <common>',
@@ -43,7 +43,7 @@ float havenNoise(vec3 p) {
       `#include <color_fragment>
 float havenSurfaceNoise = havenNoise(vHavenWorldPosition * ${scale.toFixed(1)});
 ${isTimber
-  ? 'float havenWoodGrain = 0.5 + 0.5 * sin(vHavenWorldPosition.x * 13.0 + havenSurfaceNoise * 3.2);\\ndiffuseColor.rgb *= mix(0.89, 1.09, havenWoodGrain);'
+  ? 'float havenWoodGrain = 0.5 + 0.5 * sin(vHavenWorldPosition.x * 13.0 + havenSurfaceNoise * 3.2);\ndiffuseColor.rgb *= mix(0.89, 1.09, havenWoodGrain);'
   : 'diffuseColor.rgb *= mix(0.91, 1.09, havenSurfaceNoise);'}`
     )
     shader.fragmentShader = shader.fragmentShader.replace(
