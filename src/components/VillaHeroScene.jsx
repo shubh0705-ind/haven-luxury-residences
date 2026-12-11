@@ -474,7 +474,7 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
             }
           }
           if (object.name.startsWith('Palm Crown')) {
-            palmCrowns.push({ object, phase: palmCrowns.length * .83, base: object.rotation.z })
+            palmCrowns.push({ object, phase: palmCrowns.length * .83, base: object.rotation.x })
           }
         })
         scene.add(gltf.scene)
@@ -569,8 +569,8 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
         }
         if (!reduceMotion) {
           palmCrowns.forEach(({ object, phase, base }) => {
-            object.rotation.z = base + Math.sin(elapsed * .28 + phase) * .018
-            object.rotation.y = Math.cos(elapsed * .22 + phase) * .025
+            object.rotation.x = base + Math.sin(elapsed * .28 + phase) * .018
+            object.rotation.z = Math.cos(elapsed * .22 + phase) * .025
           })
         }
         const nightScene = nightRef.current
