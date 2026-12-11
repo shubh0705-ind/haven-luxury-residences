@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RotateCcw, Sun, Moon, Move3D } from 'lucide-react'
 
@@ -138,8 +139,8 @@ export default function VillaExperience() {
       scene.background = new THREE.Color('#d9ded2')
       scene.fog = new THREE.Fog('#d9ded2', 28, 64)
 
-      const camera = new THREE.PerspectiveCamera(38, 1, .1, 150)
-      camera.position.set(17, 12, 20)
+      const camera = new THREE.PerspectiveCamera(38, 1, .1, 180)
+      camera.position.set(28, 18, 31)
 
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' })
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65))
@@ -167,10 +168,26 @@ export default function VillaExperience() {
       scene.add(directional)
 
       const hemisphere = scene.children.find(child => child.isHemisphereLight)
-      createVillaScene(scene)
+      const fallbackScene = new THREE.Group()
+      createVillaScene(fallbackScene)
+      scene.add(fallbackScene)
+      const loader = new GLTFLoader()
+      loader.load('/models/haven-original-villa.gltf', gltf => {
+        fallbackScene.visible = false
+        gltf.scene.name = 'HAVEN original Blender villa'
+        gltf.scene.traverse(object => {
+          if (object.isMesh) {
+            object.castShadow = true
+            object.receiveShadow = true
+          }
+        })
+        scene.add(gltf.scene)
+      }, undefined, loadError => {
+        console.warn('HAVEN Blender model unavailable; using procedural explorer fallback.', loadError)
+      })
 
       const controls = new OrbitControls(camera, renderer.domElement)
-      controls.target.set(0, 1.4, 1.0)
+      controls.target.set(0, 2.0, -1.0)
       controls.enableDamping = true
       controls.dampingFactor = .055
       controls.enablePan = true
@@ -246,7 +263,7 @@ export default function VillaExperience() {
     const controls = stateRef.current.controls
     if (!controls) return
     controls.reset()
-    controls.target.set(0, 1.4, 1)
+    controls.target.set(0, 2.0, -1.0)
     controls.update()
   }
 
