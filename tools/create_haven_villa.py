@@ -209,7 +209,7 @@ for x in [-5.4, -3.9, -2.4, -.9, .6, 2.1]:
 
 bpy.ops.wm.save_as_mainfile(filepath=str(MODEL_DIR / "haven-original-villa.blend"))
 bpy.ops.render.render(write_still=True)
-# Merge static architecture and planting into one multi-material mesh to reduce draw calls.
+# Merge static objects by material to keep draw calls low without losing PBR finishes.
 palm_crowns = [obj for obj in scene.objects
                if obj.type == "EMPTY" and obj.name.startswith("Palm Crown")]
 palm_fronds = [obj for obj in scene.objects
@@ -218,19 +218,28 @@ pool_mesh = next(obj for obj in scene.objects
                  if obj.type == "MESH" and obj.name == "Reflecting pool water")
 static_meshes = [obj for obj in scene.objects
                  if obj.type == "MESH" and obj is not pool_mesh and obj not in palm_fronds]
-bpy.ops.object.select_all(action="DESELECT")
+static_by_material = {}
 for obj in static_meshes:
-    obj.select_set(True)
-bpy.context.view_layer.objects.active = static_meshes[0]
-bpy.ops.object.join()
-architecture_mesh = bpy.context.object
-architecture_mesh.name = "HAVEN Architecture and Landscape"
+    material_name = obj.data.materials[0].name if obj.data.materials else stone.name
+    static_by_material.setdefault(material_name, []).append(obj)
+
+architecture_meshes = []
+for material_name, objects in static_by_material.items():
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    if len(objects) > 1:
+        bpy.ops.object.join()
+    merged = bpy.context.object
+    merged.name = "HAVEN Surface - " + material_name
+    architecture_meshes.append(merged)
 
 bpy.ops.object.select_all(action="DESELECT")
-export_objects = [architecture_mesh, pool_mesh] + palm_crowns + palm_fronds
+export_objects = architecture_meshes + [pool_mesh] + palm_crowns + palm_fronds
 for obj in export_objects:
     obj.select_set(True)
-bpy.context.view_layer.objects.active = architecture_mesh
+bpy.context.view_layer.objects.active = architecture_meshes[0]
 bpy.ops.export_scene.gltf(filepath=str(MODEL_DIR / "haven-original-villa.glb"),
                           export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_texcoords=False, export_materials="EXPORT")
 
@@ -240,6 +249,67 @@ temporary_gltf = MODEL_DIR / "haven-original-villa-export.gltf"
 bpy.ops.export_scene.gltf(filepath=str(temporary_gltf), export_format="GLTF_SEPARATE",
                           use_selection=True, export_apply=True, export_yup=True, export_texcoords=False, export_materials="EXPORT")
 gltf = json.loads(temporary_gltf.read_text())
+
+# Assign explicit glTF PBR materials by exported object name. This keeps the
+# web asset faithful even when Blender procedural nodes are not glTF-exportable.
+material_sources = [ivory, concrete, teak, bronze, glass, water, foliage, stone]
+gltf_materials = []
+material_indices = {}
+for mat in material_sources:
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    base = list(mat.diffuse_color)
+    transmission = float(bsdf.inputs["Transmission Weight"].default_value) if "Transmission Weight" in bsdf.inputs else 0.0
+    roughness = float(bsdf.inputs["Roughness"].default_value)
+    metallic = float(bsdf.inputs["Metallic"].default_value)
+    if mat == glass:
+        base[3] = 0.58
+    elif mat == water:
+        base[3] = 0.88
+    entry = {
+        "name": mat.name,
+        "pbrMetallicRoughness": {
+            "baseColorFactor": base,
+            "metallicFactor": metallic,
+            "roughnessFactor": roughness
+        }
+    }
+    extensions = {}
+    if transmission > 0:
+        extensions["KHR_materials_transmission"] = {"transmissionFactor": transmission}
+        extensions["KHR_materials_ior"] = {"ior": 1.46}
+        extensions["KHR_materials_clearcoat"] = {"clearcoatFactor": 0.32, "clearcoatRoughnessFactor": 0.12}
+    if extensions:
+        entry["extensions"] = extensions
+    if mat in (glass, water):
+        entry["alphaMode"] = "BLEND"
+        entry["doubleSided"] = True
+    material_indices[mat.name] = len(gltf_materials)
+    gltf_materials.append(entry)
+
+gltf["materials"] = gltf_materials
+used_extensions = set(gltf.get("extensionsUsed", []))
+for name in ("KHR_materials_transmission", "KHR_materials_ior", "KHR_materials_clearcoat"):
+    if any(name in material.get("extensions", {}) for material in gltf_materials):
+        used_extensions.add(name)
+if used_extensions:
+    gltf["extensionsUsed"] = sorted(used_extensions)
+
+for node in gltf.get("nodes", []):
+    if "mesh" not in node:
+        continue
+    node_name = node.get("name", "")
+    if node_name.startswith("HAVEN Surface - "):
+        material_name = node_name.replace("HAVEN Surface - ", "", 1)
+    elif node_name == "Reflecting pool water":
+        material_name = water.name
+    elif node_name.startswith("Palm frond"):
+        material_name = foliage.name
+    else:
+        material_name = teak.name
+    material_index = material_indices.get(material_name, material_indices[stone.name])
+    for primitive in gltf["meshes"][node["mesh"]]["primitives"]:
+        primitive["material"] = material_index
+
 for buffer in gltf.get("buffers", []):
     uri = buffer.get("uri")
     if uri:
