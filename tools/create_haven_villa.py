@@ -89,7 +89,12 @@ cube("Arrival court", (-10, -8, -.02), (10, 17, .16), stone, .12)
 cube("Villa podium", (0, 0, -.05), (18, 12, .5), stone, .12)
 cube("Pool terrace", (3, -10, .02), (22, 8, .2), stone, .1)
 cube("Pool basin", (11, -11, -.3), (9, .65, 6.5), bronze, .1)
-cube("Reflecting pool water", (11, -11, .05), (8.7, .04, 6.2), water)
+bpy.ops.mesh.primitive_grid_add(x_subdivisions=40, y_subdivisions=28, size=1, location=(11, -11, .05))
+pool_surface = bpy.context.object
+pool_surface.name = "Reflecting pool water"
+pool_surface.dimensions = (8.7, 6.2, .035)
+bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+pool_surface.data.materials.append(water)
 
 # Two-storey contemporary villa with cantilevered roof plates.
 cube("West limestone core", (-4, 1, 1.65), (7, 8, 3.3), ivory, .08)
@@ -116,14 +121,25 @@ cube("Dining table", (-2.5, .2, .95), (2.8, 1.15, .16), teak)
 cube("Kitchen island", (-4, -1.25, 1.05), (2.3, 1, .9), stone, .08)
 
 # Tropical palms with curved trunks and broad radial fronds.
-for tx, ty, height in [(-17, -16, 7), (-15, 14, 6), (-9, 17, 6.5),
-                       (19, -16, 7.4), (19, 13, 6.6), (8, 18, 5.8)]:
+for palm_index, (tx, ty, height) in enumerate([(-17, -16, 7), (-15, 14, 6), (-9, 17, 6.5),
+                       (19, -16, 7.4), (19, 13, 6.6), (8, 18, 5.8)]):
     beam("Palm trunk", (tx, ty, 0), (tx + .25, ty, height), .2, teak)
-    for j in range(7):
-        angle = math.tau * j / 7
-        end = (tx + .25 + math.cos(angle) * 2.7,
-               ty + math.sin(angle) * 2.7, height - .85)
-        beam("Palm frond", (tx + .25, ty, height), end, .055, foliage)
+    crown = bpy.data.objects.new("Palm Crown %02d" % (palm_index + 1), None)
+    bpy.context.collection.objects.link(crown)
+    crown.location = (tx + .25, ty, height)
+    for j in range(9):
+        angle = math.tau * j / 9
+        length = 2.45 + .28 * math.sin(j * 1.7)
+        end = (tx + .25 + math.cos(angle) * length,
+               ty + math.sin(angle) * length, height - .92 - .18 * (j % 3))
+        frond = beam("Palm frond", (tx + .25, ty, height), end, .055, foliage)
+        world_matrix = frond.matrix_world.copy()
+        frond.parent = crown
+        frond.matrix_world = world_matrix
+    for frame, sway in [(1, -.012), (36, .012), (72, -.012), (108, .012), (144, -.012)]:
+        crown.rotation_euler.y = sway
+        crown.rotation_euler.x = sway * .7
+        crown.keyframe_insert(data_path="rotation_euler", frame=frame, group="Gentle palm movement")
 
 # Cinematic hero camera and soft tropical lighting.
 world = bpy.data.worlds.new("HAVEN tropical sky") if not bpy.data.worlds else bpy.data.worlds[0]
@@ -139,10 +155,26 @@ camera.rotation_euler = (Vector((0, 0, 2)) - camera.location).to_track_quat("-Z"
 bpy.context.scene.camera = camera
 bpy.ops.object.light_add(type="AREA", location=(2, -3, 18))
 key = bpy.context.object
-key.data.energy = 4200
+key.data.energy = 5200
 key.data.shape = "DISK"
-key.data.size = 12
+key.data.size = 10
 key.rotation_euler = (Vector((0, 0, 0)) - key.location).to_track_quat("-Z", "Y").to_euler()
+
+bpy.ops.object.light_add(type="AREA", location=(-12, 5, 9))
+fill = bpy.context.object
+fill.name = "Soft sky fill"
+fill.data.energy = 1800
+fill.data.shape = "DISK"
+fill.data.size = 14
+fill.rotation_euler = (Vector((0, 0, 2)) - fill.location).to_track_quat("-Z", "Y").to_euler()
+bpy.ops.object.light_add(type="AREA", location=(12, 8, 7))
+rim = bpy.context.object
+rim.name = "Warm garden rim light"
+rim.data.energy = 2300
+rim.data.color = (1.0, .72, .46)
+rim.data.shape = "DISK"
+rim.data.size = 9
+rim.rotation_euler = (Vector((0, 0, 2)) - rim.location).to_track_quat("-Z", "Y").to_euler()
 
 scene = bpy.context.scene
 scene.frame_start, scene.frame_end, scene.render.fps = 1, 144, 24
@@ -153,11 +185,35 @@ camera.rotation_euler = (Vector((0, 0, 2)) - camera.location).to_track_quat("-Z"
 camera.keyframe_insert(data_path="location", frame=144)
 camera.keyframe_insert(data_path="rotation_euler", frame=144)
 scene.render.engine = "CYCLES"
-scene.cycles.samples = 16
-scene.render.resolution_x, scene.render.resolution_y = 1600, 1000
+scene.cycles.samples = 32
+scene.cycles.use_denoising = True
+scene.render.resolution_x, scene.render.resolution_y = 1800, 1125
 scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = str(RENDER_DIR / "haven-villa-preview.png")
 scene.view_settings.view_transform = "AgX"
+scene.render.image_settings.color_mode = "RGBA"
+scene.render.resolution_percentage = 100
+
+# Layered tropical understorey adds depth around the arrival court and pool.
+for index in range(34):
+    angle = index * 2.399
+    radius = 10.5 + (index % 6) * .85
+    x, y = math.cos(angle) * radius, math.sin(angle) * radius
+    if abs(x) < 8 and -5 < y < 8:
+        continue
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8,
+                                         radius=.48 + (index % 4) * .12,
+                                         location=(x, y, .24))
+    shrub = bpy.context.object
+    shrub.name = "Layered tropical understorey"
+    shrub.scale = (1.0, .82, .62 + (index % 3) * .12)
+    shrub.data.materials.append(foliage)
+
+# Subtle bronze reveals articulate the floor-to-ceiling glazing.
+for x in [-1.7, .5, 2.7, 4.9, 7.1]:
+    cube("Bronze window mullion", (x, -3.13, 1.8), (.045, .12, 2.72), bronze, .012)
+for x in [-5.4, -3.9, -2.4, -.9, .6, 2.1]:
+    cube("Upper window mullion", (x, -2.47, 4.45), (.045, .1, 1.72), bronze, .012)
 
 bpy.ops.wm.save_as_mainfile(filepath=str(MODEL_DIR / "haven-original-villa.blend"))
 bpy.ops.render.render(write_still=True)
