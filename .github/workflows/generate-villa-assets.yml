@@ -62,5 +62,7 @@ jobs:
             echo "Generated villa assets are already up to date."
           else
             git commit -m "chore: regenerate Blender villa assets"
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
