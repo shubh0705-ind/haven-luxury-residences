@@ -7,7 +7,6 @@ import {
 import { siteConfig, whatsappUrl } from './config/site'
 
 const VillaExperience = lazy(() => import('./components/VillaExperience'))
-const VillaHeroScene = lazy(() => import('./components/VillaHeroScene'))
 
 function DeferredVillaExperience() {
   const hostRef = useRef(null)
@@ -309,9 +308,17 @@ function App() {
 
       <div className="hero-scene-track" ref={heroRef}>
         <div className="hero-sticky-stage">
-          <Suspense fallback={<div className="hero-scene-loading"><img src="/images/villa-exterior.webp" alt="HAVEN architectural concept villa"/></div>}>
-            <VillaHeroScene night={night} scrollProgress={heroScrollProgress}/>
-          </Suspense>
+          {reduce ? (
+            <img
+              className="hero-villa-poster"
+              src="/images/haven-stone-residence-hero.webp"
+              alt="Concept visualisation of a single-storey stone villa with sliding glass doors and a pool at sunset"
+            />
+          ) : (
+            <video className="hero-villa-film" autoPlay muted loop playsInline preload="metadata" poster="/images/haven-stone-residence-hero.webp" aria-hidden="true">
+              <source src="/videos/haven-stone-residence.mp4" type="video/mp4"/>
+            </video>
+          )}
           <div className="hero-vignette"/>
           <div className="hero-topline">
             <span>01 — THE RESIDENCE</span>
@@ -335,12 +342,10 @@ function App() {
                 ][heroChapter]}</h2>
               </motion.div>
             </AnimatePresence>
-            <span className="hero-scene-note">REAL-TIME 3D · CONCEPT VISUALISATION</span>
+            <span className="hero-scene-note">BLENDER CGI · ARCHITECTURAL CONCEPT</span>
           </div>
           <div className="hero-tools">
-            <button onClick={()=>setNight(false)} className={!night?'active':''} aria-label="Day lighting" aria-pressed={!night}><Sun size={15}/></button>
-            <button onClick={()=>setNight(true)} className={night?'active':''} aria-label="Evening lighting" aria-pressed={night}><Moon size={15}/></button>
-            <button onClick={()=>openScene(scenes[0])} aria-label="Open exterior gallery"><Expand size={14}/></button>
+            <button onClick={()=>openScene(scenes[0])} aria-label="Open exterior gallery" title="Explore villa imagery"><Expand size={14}/></button>
           </div>
           <div className="hero-bottom">
             <div className="hero-index"><b>0{heroChapter + 1}</b><span><motion.i style={{scaleX:heroScrollProgress}}/></span><small>03</small></div>
@@ -349,8 +354,8 @@ function App() {
           </div>
         </div>
         <div className="hero-track-footer">
-          <span>AN INTERACTIVE ARCHITECTURAL STUDY</span>
-          <span>DRAG TO EXPLORE · SCROLL TO MOVE THROUGH THE SCENE</span>
+          <span>A CINEMATIC ARCHITECTURAL STUDY</span>
+          <span>SCROLL TO DISCOVER · CONCEPT VISUALISATION</span>
         </div>
       </div>
     </section>
