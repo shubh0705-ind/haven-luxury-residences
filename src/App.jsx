@@ -282,53 +282,75 @@ function App() {
   return <main className={night ? 'site night-mode' : 'site'}>
     <Header onEnquire={jumpToEnquiry}/>
 
-    <section className="hero hero-immersive" id="home" ref={heroRef}>
-      <div className="hero-sticky-stage">
-        <Suspense fallback={<div className="hero-scene-loading"><img src="/images/villa-exterior.webp" alt="HAVEN architectural concept villa"/></div>}>
-          <VillaHeroScene night={night} scrollProgress={heroScrollProgress}/>
-        </Suspense>
-        <div className="hero-vignette"/>
-        <div className="hero-topline"><span>EXCLUSIVE PRIVATE RESIDENCE</span><span>{siteConfig.area.toUpperCase()} · SCENE 0{heroChapter + 1} / 03</span></div>
-        <div className="hero-copy">
-          <div className="hero-kicker">A PRIVATE SANCTUARY <span/></div>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              className="hero-story"
-              key={heroChapter}
-              initial={reduce ? false : { opacity: 0, y: 28, filter: 'blur(8px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, y: -18, filter: 'blur(6px)' }}
-              transition={{ duration: reduce ? .12 : .65, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {heroChapter === 0 && <>
-                <h1>A quieter kind<br/>of <em>extraordinary.</em></h1>
-                <p>Contemporary architecture, natural textures and open-air living — composed around the calm of Goa.</p>
-              </>}
-              {heroChapter === 1 && <>
-                <h1>A dialogue<br/>with <em>nature.</em></h1>
-                <p>Move closer to a considered composition of warm materials, shaded terraces and garden-facing spaces.</p>
-              </>}
-              {heroChapter === 2 && <>
-                <h1>Room to <em>slow down.</em><br/>Space to reconnect.</h1>
-                <p>Follow the light from the residence to the water and the quiet landscape beyond.</p>
-              </>}
-              <div className="hero-actions">
-                <a className="btn-primary" href="#3d-tour">EXPLORE THE VILLA <ArrowUpRight size={15}/></a>
-                <button className="btn-play" onClick={()=>setTourVideo('film')}><span><Play size={12} fill="currentColor"/></span> WATCH PROPERTY FILM</button>
-              </div>
-            </motion.div>
-          </AnimatePresence>
+    <section className="hero hero-immersive" id="home">
+      <div className="hero-intro-shell">
+        <div className="hero-intro-topline">
+          <span>HAVEN / PRIVATE RESIDENCE</span>
+          <span>GOA, INDIA · ARCHITECTURE IN HARMONY WITH NATURE</span>
         </div>
-        <div className="hero-aside"><div className="aside-line"/><span>ARCHITECTURE IN HARMONY WITH NATURE</span></div>
-        <div className="hero-tools">
-          <button onClick={()=>setNight(false)} className={!night?'active':''} aria-label="Day color treatment"><Sun size={16}/></button>
-          <button onClick={()=>setNight(true)} className={night?'active':''} aria-label="Evening color treatment"><Moon size={16}/></button>
-          <button onClick={()=>openScene(scenes[0])} aria-label="Open immersive scene"><Expand size={15}/></button>
+        <div className="hero-intro-grid">
+          <div className="hero-intro-title">
+            <div className="hero-kicker">A PRIVATE SANCTUARY <span/></div>
+            <h1>A quieter kind<br/>of <em>extraordinary.</em></h1>
+          </div>
+          <div className="hero-intro-copy">
+            <p>A private residence imagined around natural textures, open-air living and the quiet rhythm of Goa. Explore the architecture, discover the spaces and find your own perspective.</p>
+            <div className="hero-actions">
+              <a className="btn-primary" href="#3d-tour">EXPLORE THE RESIDENCE <ArrowUpRight size={15}/></a>
+              <button className="btn-play" onClick={()=>setTourVideo('film')}><span><Play size={12} fill="currentColor"/></span> WATCH PROPERTY FILM</button>
+            </div>
+          </div>
         </div>
-        <div className="hero-bottom">
-          <div className="hero-index"><b>0{heroChapter + 1}</b><span><motion.i style={{ scaleX: heroScrollProgress }}/></span><small>03</small></div>
-          <div className="hero-scroll">SCROLL TO EXPLORE <ArrowDown size={14}/></div>
-          <div className="hero-location"><MapPin size={13}/> {siteConfig.area.toUpperCase()}</div>
+        <div className="hero-intro-footer">
+          <span>FORM / MATERIAL / LANDSCAPE</span>
+          <span>SCROLL TO ENTER <ArrowDown size={13}/></span>
+        </div>
+      </div>
+
+      <div className="hero-scene-track" ref={heroRef}>
+        <div className="hero-sticky-stage">
+          <Suspense fallback={<div className="hero-scene-loading"><img src="/images/villa-exterior.webp" alt="HAVEN architectural concept villa"/></div>}>
+            <VillaHeroScene night={night} scrollProgress={heroScrollProgress}/>
+          </Suspense>
+          <div className="hero-vignette"/>
+          <div className="hero-topline">
+            <span>01 — THE RESIDENCE</span>
+            <span>{siteConfig.area.toUpperCase()} · SCENE 0{heroChapter + 1} / 03</span>
+          </div>
+          <div className="hero-scene-caption" aria-live="polite">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                className="hero-chapter-copy"
+                key={heroChapter}
+                initial={reduce ? false : {opacity:0,y:16,filter:'blur(5px)'}}
+                animate={{opacity:1,y:0,filter:'blur(0px)'}}
+                exit={reduce ? {opacity:0} : {opacity:0,y:-10,filter:'blur(4px)'}}
+                transition={{duration:reduce ? .12 : .5,ease:[.22,1,.36,1]}}
+              >
+                <span>{['01 / ARRIVAL','02 / CONNECTION','03 / RETREAT'][heroChapter]}</span>
+                <h2>{[
+                  <>An arrival into <em>stillness.</em></>,
+                  <>Architecture in <em>conversation with nature.</em></>,
+                  <>Space to <em>slow down.</em></>
+                ][heroChapter]}</h2>
+              </motion.div>
+            </AnimatePresence>
+            <span className="hero-scene-note">REAL-TIME 3D · CONCEPT VISUALISATION</span>
+          </div>
+          <div className="hero-tools">
+            <button onClick={()=>setNight(false)} className={!night?'active':''} aria-label="Day lighting" aria-pressed={!night}><Sun size={15}/></button>
+            <button onClick={()=>setNight(true)} className={night?'active':''} aria-label="Evening lighting" aria-pressed={night}><Moon size={15}/></button>
+            <button onClick={()=>openScene(scenes[0])} aria-label="Open exterior gallery"><Expand size={14}/></button>
+          </div>
+          <div className="hero-bottom">
+            <div className="hero-index"><b>0{heroChapter + 1}</b><span><motion.i style={{scaleX:heroScrollProgress}}/></span><small>03</small></div>
+            <div className="hero-scroll">SCROLL TO EXPLORE <ArrowDown size={13}/></div>
+            <div className="hero-location"><MapPin size={13}/> {siteConfig.area.toUpperCase()}</div>
+          </div>
+        </div>
+        <div className="hero-track-footer">
+          <span>AN INTERACTIVE ARCHITECTURAL STUDY</span>
+          <span>DRAG TO EXPLORE · SCROLL TO MOVE THROUGH THE SCENE</span>
         </div>
       </div>
     </section>
