@@ -219,3 +219,12 @@
 
 /* The pinned gallery viewport owns clipping; keep the section itself visible to ScrollTrigger. */
 .gallery-section{overflow:visible}
+
+
+/* Scroll-responsive navigation and full-screen mobile chapter menu */
+.header.header-scrolled{position:fixed;background:rgba(16,23,20,.94);border-bottom:1px solid #ffffff18;backdrop-filter:blur(18px);box-shadow:0 8px 30px #0002}
+@media(max-width:700px){
+  .nav.nav-open{position:fixed;top:67px;left:0;right:0;bottom:0;height:calc(100dvh - 67px);padding:7vh 8% 30px;display:flex;flex-direction:column;align-items:stretch;gap:0;overflow:auto;background:rgba(16,23,20,.985)}
+  .nav.nav-open a{padding:13px 0;font:400 clamp(22px,5vw,31px)/1.15 var(--serif);letter-spacing:-.025em;border-bottom:1px solid #ffffff1d}
+  .nav.nav-open .nav-mobile-enquire{margin-top:auto;padding-top:25px;font-size:9px}
+}
