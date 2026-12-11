@@ -29,7 +29,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
 
       - name: Generate editable scene and web exports
         run: blender --background --python tools/create_haven_villa.py
@@ -54,7 +54,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/models/haven-original-villa.blend public/models/haven-original-villa.glb public/models/haven-original-villa.gltf public/renders/haven-villa-preview.png
+          git add -A public/models public/renders
           if git diff --cached --quiet; then
             echo "Generated villa assets are already up to date."
           else
