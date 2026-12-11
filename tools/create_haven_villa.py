@@ -232,7 +232,7 @@ for obj in export_objects:
     obj.select_set(True)
 bpy.context.view_layer.objects.active = architecture_mesh
 bpy.ops.export_scene.gltf(filepath=str(MODEL_DIR / "haven-original-villa.glb"),
-                          export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_texcoords=False)
+                          export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_texcoords=False, export_materials="EXPORT")
 
 # Export a self-contained glTF for the website as well as the binary GLB.
 # Embedding the buffer keeps deployment to Vercel as a single static asset.
