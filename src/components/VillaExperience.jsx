@@ -134,6 +134,7 @@ export default function VillaExperience() {
 
     let renderer
     let observer
+    let disposed = false
     try {
       const scene = new THREE.Scene()
       scene.background = new THREE.Color('#d9ded2')
@@ -173,6 +174,16 @@ export default function VillaExperience() {
       scene.add(fallbackScene)
       const loader = new GLTFLoader()
       loader.load('/models/haven-original-villa.gltf', gltf => {
+        if (disposed) {
+          gltf.scene.traverse(object => {
+            object.geometry?.dispose()
+            if (object.material) {
+              const materials = Array.isArray(object.material) ? object.material : [object.material]
+              materials.forEach(material => material.dispose())
+            }
+          })
+          return
+        }
         fallbackScene.visible = false
         gltf.scene.name = 'HAVEN original Blender villa'
         gltf.scene.traverse(object => {
@@ -221,6 +232,7 @@ export default function VillaExperience() {
       setReady(true)
 
       return () => {
+        disposed = true
         cancelAnimationFrame(stateRef.current.frame)
         observer?.disconnect()
         controls.dispose()
