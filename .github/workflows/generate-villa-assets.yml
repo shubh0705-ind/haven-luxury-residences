@@ -42,12 +42,14 @@ jobs:
           path = Path("public/models/haven-original-villa.gltf")
           asset = json.loads(path.read_text())
           assert asset["asset"]["version"] == "2.0"
-          assert len(asset["meshes"][0]["primitives"]) >= 5
+          assert sum(len(mesh["primitives"]) for mesh in asset["meshes"]) >= 5
+          assert any(node.get("name", "").startswith("Palm Crown") for node in asset.get("nodes", []))
+          assert asset.get("animations"), "Palm crown animation is missing"
           buffer = asset["buffers"][0]
           assert buffer["uri"].startswith("data:application/octet-stream;base64,")
           binary = base64.b64decode(buffer["uri"].split(",", 1)[1])
           assert len(binary) == buffer["byteLength"]
-          print(f"Validated {len(binary)} embedded bytes and {len(asset['meshes'][0]['primitives'])} material primitives")
+          print(f"Validated {len(binary)} embedded bytes and {sum(len(mesh['primitives']) for mesh in asset['meshes'])} material primitives")
           PY
 
       - name: Commit generated Blender deliverables
