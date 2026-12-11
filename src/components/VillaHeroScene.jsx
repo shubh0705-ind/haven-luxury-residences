@@ -503,10 +503,10 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
           const positions = villaWater.geometry.attributes.position
           for (let index = 0; index < positions.array.length; index += 3) {
             const x = villaWaterBase[index]
-            const y = villaWaterBase[index + 1]
-            positions.array[index + 2] = villaWaterBase[index + 2]
+            const z = villaWaterBase[index + 2]
+            positions.array[index + 1] = villaWaterBase[index + 1]
               + .025 * Math.sin(x * 1.7 + elapsed * .9)
-              + .014 * Math.cos(y * 2.1 - elapsed * .7)
+              + .014 * Math.cos(z * 2.1 - elapsed * .7)
           }
           positions.needsUpdate = true
           villaWater.geometry.computeVertexNormals()
