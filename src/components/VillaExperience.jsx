@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { RotateCcw, Sun, Moon, Move3D } from 'lucide-react'
+import gsap from 'gsap'
 
 function addArchitecturalSurfaceDetail(material) {
   if (!material?.isMeshStandardMaterial || material.transparent) return
@@ -176,11 +177,18 @@ function createVillaScene(scene) {
 
 export default function VillaExperience() {
   const mountRef = useRef(null)
-  const stateRef = useRef({ controls: null, renderer: null, scene: null, hemisphere: null, directional: null, frame: 0 })
+  const stateRef = useRef({ controls: null, renderer: null, scene: null, hemisphere: null, directional: null, frame: 0, viewTweens: [] })
   const [error, setError] = useState('')
   const [evening, setEvening] = useState(false)
   const [autoRotate, setAutoRotate] = useState(false)
+  const [viewpoint, setViewpoint] = useState('overview')
   const [ready, setReady] = useState(false)
+  const cameraViews = {
+    overview: { position: [28, 18, 31], target: [0, 2, -1] },
+    pool: { position: [21, 12, 16], target: [8.5, 1, 6] },
+    arrival: { position: [-21, 10, 16], target: [-1, 1.8, -1] },
+    terrace: { position: [4, 9, 23], target: [1, 2, 1] }
+  }
 
   useEffect(() => {
     const mount = mountRef.current
@@ -278,7 +286,7 @@ export default function VillaExperience() {
       controls.listenToKeyEvents(renderer.domElement)
       controls.update()
 
-      stateRef.current = { controls, renderer, scene, hemisphere, directional, frame: 0 }
+      stateRef.current = { controls, renderer, scene, hemisphere, directional, frame: 0, viewTweens: [] }
 
       const resize = () => {
         const width = Math.max(1, mount.clientWidth)
@@ -318,6 +326,7 @@ export default function VillaExperience() {
 
       return () => {
         disposed = true
+        stateRef.current.viewTweens?.forEach(tween => tween.kill())
         cancelAnimationFrame(stateRef.current.frame)
         observer?.disconnect()
         controls.dispose()
@@ -343,12 +352,18 @@ export default function VillaExperience() {
   useEffect(() => {
     const { scene, hemisphere, directional } = stateRef.current
     if (!scene || !hemisphere || !directional) return
-    const background = evening ? '#18251d' : '#d9ded2'
-    scene.background.set(background)
-    scene.fog.color.set(background)
-    hemisphere.intensity = evening ? .55 : 2.05
-    directional.intensity = evening ? 1.15 : 3.2
-    directional.color.set(evening ? '#d9b989' : '#fff1d7')
+    const background = new THREE.Color(evening ? '#18251d' : '#d9ded2')
+    const hemisphereColor = new THREE.Color(evening ? '#89968b' : '#f7efdd')
+    const directionalColor = new THREE.Color(evening ? '#d9b989' : '#fff1d7')
+    const tweens = [
+      gsap.to(scene.background, { r: background.r, g: background.g, b: background.b, duration: 0.9, ease: 'power2.inOut' }),
+      gsap.to(scene.fog.color, { r: background.r, g: background.g, b: background.b, duration: 0.9, ease: 'power2.inOut' }),
+      gsap.to(hemisphere, { intensity: evening ? .55 : 2.05, duration: 0.9, ease: 'power2.inOut' }),
+      gsap.to(hemisphere.color, { r: hemisphereColor.r, g: hemisphereColor.g, b: hemisphereColor.b, duration: 0.9, ease: 'power2.inOut' }),
+      gsap.to(directional, { intensity: evening ? 1.15 : 3.2, duration: 0.9, ease: 'power2.inOut' }),
+      gsap.to(directional.color, { r: directionalColor.r, g: directionalColor.g, b: directionalColor.b, duration: 0.9, ease: 'power2.inOut' })
+    ]
+    return () => tweens.forEach(tween => tween.kill())
   }, [evening, ready])
 
   useEffect(() => {
@@ -356,12 +371,34 @@ export default function VillaExperience() {
     if (controls) controls.autoRotate = autoRotate
   }, [autoRotate, ready])
 
+  const focusView = view => {
+    const controls = stateRef.current.controls
+    const preset = cameraViews[view]
+    if (!controls || !preset) return
+
+    stateRef.current.viewTweens?.forEach(tween => tween.kill())
+    controls.autoRotate = false
+    setAutoRotate(false)
+    const positionTween = gsap.to(controls.object.position, {
+      x: preset.position[0], y: preset.position[1], z: preset.position[2],
+      duration: 1.15, ease: 'power3.inOut'
+    })
+    const targetTween = gsap.to(controls.target, {
+      x: preset.target[0], y: preset.target[1], z: preset.target[2],
+      duration: 1.15, ease: 'power3.inOut', onUpdate: () => controls.update()
+    })
+    stateRef.current.viewTweens = [positionTween, targetTween]
+    setViewpoint(view)
+  }
+
   const resetView = () => {
     const controls = stateRef.current.controls
     if (!controls) return
+    stateRef.current.viewTweens?.forEach(tween => tween.kill())
     controls.reset()
     controls.target.set(0, 2.0, -1.0)
     controls.update()
+    setViewpoint('overview')
   }
 
   return <div className="villa-3d-shell">
@@ -370,6 +407,10 @@ export default function VillaExperience() {
       {error && <div className="villa-3d-error" role="status">{error}</div>}
     </div>
     <div className="villa-3d-controls" role="group" aria-label="3D scene controls">
+      <button type="button" onClick={() => focusView('overview')} aria-pressed={viewpoint === 'overview'} disabled={!ready || Boolean(error)}>OVERVIEW</button>
+      <button type="button" onClick={() => focusView('pool')} aria-pressed={viewpoint === 'pool'} disabled={!ready || Boolean(error)}>POOL TERRACE</button>
+      <button type="button" onClick={() => focusView('arrival')} aria-pressed={viewpoint === 'arrival'} disabled={!ready || Boolean(error)}>ARRIVAL</button>
+      <button type="button" onClick={() => focusView('terrace')} aria-pressed={viewpoint === 'terrace'} disabled={!ready || Boolean(error)}>GARDEN TERRACE</button>
       <button type="button" onClick={() => setAutoRotate(value => !value)} aria-pressed={autoRotate} disabled={!ready || Boolean(error)}><Move3D size={15}/>{autoRotate ? 'PAUSE ROTATION' : 'AUTO ROTATE'}</button>
       <button type="button" onClick={resetView} disabled={!ready || Boolean(error)}><RotateCcw size={15}/> RESET VIEW</button>
       <button type="button" onClick={() => setEvening(value => !value)} aria-pressed={evening} disabled={!ready || Boolean(error)}>{evening ? <Sun size={15}/> : <Moon size={15}/>} {evening ? 'DAYLIGHT' : 'EVENING'}</button>

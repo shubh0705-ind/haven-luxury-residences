@@ -5,6 +5,8 @@ import {
   Home, Mail, MapPin, Menu, Moon, Play, Plus, Ruler, Sun, Waves, X, Phone
 } from 'lucide-react'
 import { siteConfig, whatsappUrl } from './config/site'
+import { useCinematicScroll } from './animation/useCinematicScroll'
+import Preloader from './components/Preloader'
 
 const VillaExperience = lazy(() => import('./components/VillaExperience'))
 const VillaHeroScene = lazy(() => import('./components/VillaHeroScene'))
@@ -72,8 +74,11 @@ function Brand() {
 
 function Header({ onEnquire }) {
   const [menu, setMenu] = useState(false)
-  const links = [['The villa', '#villa'], ['3D tour', '#3d-tour'], ['Interiors', '#interiors'], ['Experiences', '#experiences'], ['Location', '#location'], ['Contact', '#contact']]
-  return <header className="header">
+  const { scrollY } = useScroll()
+  const [scrolled, setScrolled] = useState(() => scrollY.get() > 72)
+  useMotionValueEvent(scrollY, 'change', latest => setScrolled(latest > 72))
+  const links = [['The villa', '#villa'], ['Architecture', '#architecture'], ['3D tour', '#3d-tour'], ['Interiors', '#interiors'], ['Experiences', '#experiences'], ['Gallery', '#gallery'], ['Location', '#location'], ['Contact', '#contact']]
+  return <header className={scrolled ? 'header header-scrolled' : 'header'}>
     <Brand/>
     <nav id="primary-navigation" className={`nav ${menu ? 'nav-open' : ''}`}>
       {links.map(([label, href]) => <a key={href} href={href} onClick={() => setMenu(false)}>{label}</a>)}
@@ -104,13 +109,23 @@ function PhotoFrame({ src, alt, className = '', onClick, priority = false }) {
 }
 
 function SceneModal({ scene, onClose, onNext, onPrev }) {
+  const touchStartX = useRef(null)
   if (!scene) return null
   const index = scenes.findIndex(s => s.id === scene.id)
   return <AnimatePresence>
     <motion.div className="modal-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={onClose}>
       <motion.div className="scene-modal" role="dialog" aria-modal="true" aria-label={`${scene.label} gallery view`} initial={{opacity:0, scale:.97, y:18}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:.98,y:10}} onClick={e=>e.stopPropagation()}>
         <button className="modal-close" onClick={onClose} aria-label="Close gallery"><X/></button>
-        <div className="modal-image"><img src={scene.image} alt={scene.label}/><div className="modal-image-shade"/></div>
+        <div className="modal-image"
+          onTouchStart={event => { touchStartX.current = event.changedTouches[0]?.clientX ?? null }}
+          onTouchEnd={event => {
+            const endX = event.changedTouches[0]?.clientX
+            if (touchStartX.current === null || typeof endX !== 'number') return
+            const delta = endX - touchStartX.current
+            if (Math.abs(delta) > 48) delta < 0 ? onNext() : onPrev()
+            touchStartX.current = null
+          }}
+        ><img src={scene.image} alt={scene.label}/><div className="modal-image-shade"/></div>
         <div className="modal-copy">
           <div className="eyebrow">{scene.category}</div>
           <h2>{scene.label}</h2>
@@ -143,6 +158,13 @@ function TourVideoModal({ mode, onClose }) {
 }
 
 function App() {
+  const [preloaderVisible, setPreloaderVisible] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  })
+  const pageRef = useRef(null)
+  useCinematicScroll(pageRef)
+
   const [night, setNight] = useState(false)
   const [selected, setSelected] = useState(null)
   const [tourVideo, setTourVideo] = useState(null)
@@ -208,6 +230,18 @@ function App() {
         setSelected(null)
         setTourVideo(null)
         setEnquiryOpen(false)
+      } else if (selected && event.key === 'ArrowRight') {
+        event.preventDefault()
+        setSelected(current => {
+          const index = scenes.findIndex(scene => scene.id === current?.id)
+          return index < 0 ? current : scenes[(index + 1) % scenes.length]
+        })
+      } else if (selected && event.key === 'ArrowLeft') {
+        event.preventDefault()
+        setSelected(current => {
+          const index = scenes.findIndex(scene => scene.id === current?.id)
+          return index < 0 ? current : scenes[(index - 1 + scenes.length) % scenes.length]
+        })
       }
     }
     window.addEventListener('keydown', closeOnEscape)
@@ -279,7 +313,9 @@ function App() {
     }
   }, [selected, tourVideo, enquiryOpen])
 
-  return <main className={night ? 'site night-mode' : 'site'}>
+  return <main ref={pageRef} className={night ? 'site night-mode' : 'site'} aria-busy={preloaderVisible}>
+    <div className="site-scroll-progress" aria-hidden="true"/>
+    {preloaderVisible && <Preloader onComplete={setPreloaderVisible}/>}
     <Header onEnquire={jumpToEnquiry}/>
 
     <section className="hero hero-immersive" id="home" ref={heroRef}>
@@ -360,8 +396,29 @@ function App() {
     </section>
 
 
+    <section className="architecture-section section-shell" id="architecture">
+      <div className="section-label"><span>02</span> ARCHITECTURE / MATERIAL / LIGHT</div>
+      <div className="architecture-layout">
+        <div className="architecture-copy" data-cinematic-reveal>
+          <span className="eyebrow">THE ARCHITECTURAL IDEA</span>
+          <h2>Defined by light.<br/><em>Grounded in nature.</em></h2>
+          <p>The HAVEN concept brings together clear horizontal lines, shaded outdoor rooms and a calm relationship between the residence and its garden. The design story is told through proportion, filtered light and a deliberately restrained material direction.</p>
+          <div className="architecture-material-list">
+            <div><span>01</span><strong>Mineral surfaces</strong><small>A pale, tactile base explored in the current architectural study.</small></div>
+            <div><span>02</span><strong>Warm timber</strong><small>Layered screens and soffit accents soften the clean geometry.</small></div>
+            <div><span>03</span><strong>Glass and shadow</strong><small>Openings and deep overhangs frame the landscape throughout the day.</small></div>
+          </div>
+        </div>
+        <button className="architecture-image" type="button" onClick={() => openScene(scenes[0])} data-cinematic-reveal aria-label="Open the HAVEN exterior concept image">
+          <img src={scenes[0].image} alt="Original HAVEN villa exterior concept with garden-facing glazing" loading="lazy" data-cinematic-parallax/>
+          <span className="architecture-image-caption">01 / THE RESIDENCE <Expand size={15}/></span>
+        </button>
+      </div>
+      <p className="architecture-disclosure">CONCEPT ARCHITECTURE AND MATERIAL DIRECTION · FINAL FINISHES AND CONSTRUCTION DETAILS REQUIRE OWNER / ARCHITECT APPROVAL</p>
+    </section>
+
     <section className="interiors section-shell" id="interiors">
-      <Reveal className="section-label"><span>02</span> THE INTERIORS</Reveal>
+      <Reveal className="section-label"><span>03</span> THE INTERIORS</Reveal>
       <div className="interior-heading">
         <Reveal><h2>Spaces made for<br/><em>slowing down.</em></h2></Reveal>
         <Reveal delay={.12}><p>Light moves through the home; textures invite touch; the garden remains part of the view. Each room is designed to feel connected, considered and quietly welcoming.</p></Reveal>
@@ -397,8 +454,31 @@ function App() {
     </section>
 
 
+    <section className="gallery-section" id="gallery">
+      <div className="gallery-heading section-shell">
+        <div data-cinematic-reveal>
+          <div className="section-label"><span>05</span> THE IMAGE COLLECTION</div>
+          <h2>Explore the residence<br/><em>from every angle.</em></h2>
+        </div>
+        <p data-cinematic-reveal>Move through a considered collection of exterior, interior and landscape scenes. Select any frame to open the full image and move through the gallery.</p>
+      </div>
+      <div className="gallery-viewport" role="region" aria-label="Horizontally scrollable HAVEN image gallery" tabIndex={0}>
+        <div className="gallery-track">
+          {scenes.map((scene, index) => (
+            <button className="gallery-card" type="button" key={scene.id} onClick={() => openScene(scene)} aria-label={`Open ${scene.label} image`}>
+              <span className="gallery-card-image"><img src={scene.image} alt={scene.label} loading="lazy" decoding="async"/></span>
+              <span className="gallery-card-meta">{scene.category} <i/> {String(index + 1).padStart(2, '0')}</span>
+              <strong>{scene.label}</strong>
+              <span className="gallery-card-open"><Expand size={15}/></span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="gallery-disclosure">AI-GENERATED ARCHITECTURAL CONCEPT IMAGERY · NOT VERIFIED PHOTOGRAPHY OF A COMPLETED PROPERTY</p>
+    </section>
+
     <section className="location-section section-shell" id="location">
-      <Reveal className="section-label"><span>04</span> THE SETTING</Reveal>
+      <Reveal className="section-label"><span>06</span> THE SETTING</Reveal>
       <div className="location-grid">
         <Reveal><span className="eyebrow">{siteConfig.area.toUpperCase()}</span><h2>Rooted in nature.<br/><em>Made for living.</em></h2></Reveal>
         <Reveal delay={.12}>
@@ -432,7 +512,7 @@ function App() {
 
 
     <section className="privacy-section section-shell" id="privacy">
-      <Reveal className="section-label"><span>05</span> PRIVACY</Reveal>
+      <Reveal className="section-label"><span>07</span> PRIVACY</Reveal>
       <div className="privacy-grid">
         <div>
           <h2>Your details,<br/><em>handled with care.</em></h2>

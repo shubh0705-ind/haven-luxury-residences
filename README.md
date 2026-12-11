@@ -32,7 +32,9 @@ The self-hosted production server serves the built frontend and API on port 3000
 
 ## Website experience
 
-- Responsive single-page presentation with hero, residence, interiors, outdoor living, gallery, location, contact and privacy summary.
+- Responsive single-page presentation with an asset-aware preloader, editorial hero, architecture showcase, interiors, outdoor living, pinned desktop gallery, location, contact and privacy summary.
+- GSAP + ScrollTrigger reveals, image parallax, reading progress and horizontal gallery storytelling, with reduced-motion support.
+- Smooth exterior camera presets in the interactive Three.js model; orbit, zoom, pan, reset, auto-rotation and animated day/evening lighting remain available.
 - Day/evening visual treatment, mobile navigation and gallery scene viewer.
 - An interactive Three.js architectural concept model with orbit, zoom, pan, reset, auto-rotation and lighting controls.
 - Optional property film video.
