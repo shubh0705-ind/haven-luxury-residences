@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 
 const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value))
 const mix = (a, b, t) => a + (b - a) * t
@@ -17,7 +19,7 @@ function box(scene, name, size, position, material, options = {}) {
 function addPalm(architecture, materials, x, z, height, phase = 0) {
   const palm = new THREE.Group()
   palm.position.set(x, 0, z)
-  scene.add(palm)
+  architecture.add(palm)
 
   const trunk = new THREE.Mesh(
     new THREE.CylinderGeometry(.12, .25, height, 9, 7),
@@ -380,6 +382,31 @@ export default function VillaHeroScene({ night = false, scrollProgress = 0 }) {
       const {
         architecture, water, palms, ripples, fireflies, fireflyBasePositions
       } = createArchitecture(scene)
+      const gltfLoader = new GLTFLoader()
+      gltfLoader.setMeshoptDecoder(MeshoptDecoder)
+      gltfLoader.load('/models/haven-original-villa.glb', gltf => {
+        if (disposed) {
+          gltf.scene.traverse(object => {
+            object.geometry?.dispose()
+            if (object.material) {
+              const materials = Array.isArray(object.material) ? object.material : [object.material]
+              materials.forEach(material => material.dispose())
+            }
+          })
+          return
+        }
+        architecture.visible = false
+        gltf.scene.name = 'HAVEN original Blender villa'
+        gltf.scene.traverse(object => {
+          if (object.isMesh) {
+            object.castShadow = true
+            object.receiveShadow = true
+          }
+        })
+        scene.add(gltf.scene)
+      }, undefined, error => {
+        console.warn('HAVEN Blender model unavailable; using procedural hero fallback.', error)
+      })
       const waterPositions = water.geometry.attributes.position
       const baseWater = waterPositions.array.slice()
       const fireflyPositions = fireflies.geometry.attributes.position
