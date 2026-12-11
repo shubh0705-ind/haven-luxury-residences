@@ -9,6 +9,7 @@ export function useCinematicScroll(rootRef) {
     const root = rootRef.current
     if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
 
+    let media
     const context = gsap.context(() => {
       root.querySelectorAll('[data-cinematic-reveal]').forEach(element => {
         gsap.fromTo(element,
@@ -45,7 +46,7 @@ export function useCinematicScroll(rootRef) {
         })
       }
 
-      const media = gsap.matchMedia()
+      media = gsap.matchMedia()
       media.add('(min-width: 900px) and (prefers-reduced-motion: no-preference)', () => {
         const viewport = root.querySelector('.gallery-viewport')
         const track = root.querySelector('.gallery-track')
@@ -71,9 +72,11 @@ export function useCinematicScroll(rootRef) {
       })
 
       ScrollTrigger.refresh()
-      return () => media.revert()
     }, root)
 
-    return () => context.revert()
+    return () => {
+      media?.revert()
+      context.revert()
+    }
   }, [rootRef])
 }
