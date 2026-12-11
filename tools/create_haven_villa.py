@@ -1,4 +1,4 @@
-import bpy, math, os
+import bpy, math, os, base64, json
 from mathutils import Vector
 from pathlib import Path
 
@@ -143,4 +143,21 @@ bpy.context.view_layer.objects.active = meshes[0]
 bpy.ops.object.join()
 bpy.ops.export_scene.gltf(filepath=str(MODEL_DIR / "haven-original-villa.glb"),
                           export_format="GLB", use_selection=True, export_apply=True, export_yup=True)
+
+# Export a self-contained glTF for the website as well as the binary GLB.
+# Embedding the buffer keeps deployment to Vercel as a single static asset.
+temporary_gltf = MODEL_DIR / "haven-original-villa-export.gltf"
+bpy.ops.export_scene.gltf(filepath=str(temporary_gltf), export_format="GLTF_SEPARATE",
+                          use_selection=True, export_apply=True, export_yup=True)
+gltf = json.loads(temporary_gltf.read_text())
+for buffer in gltf.get("buffers", []):
+    uri = buffer.get("uri")
+    if uri:
+        binary_path = MODEL_DIR / uri
+        binary = binary_path.read_bytes()
+        buffer["uri"] = "data:application/octet-stream;base64," + base64.b64encode(binary).decode("ascii")
+        buffer["byteLength"] = len(binary)
+        binary_path.unlink(missing_ok=True)
+(MODEL_DIR / "haven-original-villa.gltf").write_text(json.dumps(gltf, separators=(",", ":")))
+temporary_gltf.unlink(missing_ok=True)
 print("HAVEN_BLENDER_EXPORT_COMPLETE")
