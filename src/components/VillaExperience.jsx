@@ -135,6 +135,10 @@ export default function VillaExperience() {
     let renderer
     let observer
     let disposed = false
+    let villaWater = null
+    let villaWaterBase = null
+    let palmCrowns = []
+    const sceneClock = new THREE.Clock()
     try {
       const scene = new THREE.Scene()
       scene.background = new THREE.Color('#d9ded2')
@@ -186,10 +190,18 @@ export default function VillaExperience() {
         }
         fallbackScene.visible = false
         gltf.scene.name = 'HAVEN original Blender villa'
+        palmCrowns = []
         gltf.scene.traverse(object => {
           if (object.isMesh) {
             object.castShadow = true
             object.receiveShadow = true
+            if (object.name === 'Reflecting pool water') {
+              villaWater = object
+              villaWaterBase = object.geometry.attributes.position.array.slice()
+            }
+          }
+          if (object.name.startsWith('Palm Crown')) {
+            palmCrowns.push({ object, phase: palmCrowns.length * .83, base: object.rotation.z })
           }
         })
         scene.add(gltf.scene)
@@ -225,6 +237,23 @@ export default function VillaExperience() {
 
       const animate = () => {
         stateRef.current.frame = requestAnimationFrame(animate)
+        const elapsed = sceneClock.getElapsedTime()
+        if (villaWater && villaWaterBase && elapsed % (1 / 30) < .04) {
+          const positions = villaWater.geometry.attributes.position
+          for (let index = 0; index < positions.array.length; index += 3) {
+            const x = villaWaterBase[index]
+            const y = villaWaterBase[index + 1]
+            positions.array[index + 2] = villaWaterBase[index + 2]
+              + .025 * Math.sin(x * 1.7 + elapsed * .9)
+              + .014 * Math.cos(y * 2.1 - elapsed * .7)
+          }
+          positions.needsUpdate = true
+          villaWater.geometry.computeVertexNormals()
+        }
+        palmCrowns.forEach(({ object, phase, base }) => {
+          object.rotation.z = base + Math.sin(elapsed * .28 + phase) * .018
+          object.rotation.y = Math.cos(elapsed * .22 + phase) * .025
+        })
         controls.update()
         renderer.render(scene, camera)
       }
