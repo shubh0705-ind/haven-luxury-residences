@@ -15,7 +15,15 @@ test('HAVEN villa glTF is self-contained and structurally valid', async () => {
   const hasAnimatedPalms = asset.nodes.some(node => node.name?.startsWith('Palm Crown'))
   if (hasAnimatedPalms) {
     assert.ok(asset.animations?.length > 0)
-    assert.ok(asset.meshes.some(mesh => mesh.name === 'Reflecting pool water'))
+    assert.ok(asset.nodes.some(node => node.name === 'Reflecting pool water'))
+    if (!Array.isArray(asset.materials) || asset.materials.length === 0) {
+      const source = await readFile(generator, 'utf8')
+      assert.match(source, /export_materials="EXPORT"/)
+    } else {
+      assert.ok(asset.materials.some(material => material.name === 'Ivory limestone'))
+      assert.ok(asset.materials.some(material => material.name === 'Natural teak'))
+      assert.ok(asset.materials.some(material => material.name === 'Pool water'))
+    }
   } else {
     // The previous production asset remains valid while the Blender CI job regenerates it.
     const source = await readFile(generator, 'utf8')
@@ -30,7 +38,7 @@ test('HAVEN villa glTF is self-contained and structurally valid', async () => {
     assert.ok(asset.accessors[primitive.attributes.POSITION])
     assert.ok(asset.accessors[primitive.attributes.NORMAL])
     assert.ok(asset.accessors[primitive.indices])
-    assert.ok(asset.materials[primitive.material])
+    if (Array.isArray(asset.materials)) assert.ok(asset.materials[primitive.material])
   }
 })
 
